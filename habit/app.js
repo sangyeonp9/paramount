@@ -57,38 +57,52 @@
   const STORE = 'harucheck.v1';
   const uid = () => Math.random().toString(36).slice(2, 10);
 
+  const VERSION = 2;
+  // A fresh start has no history: no tasks, no habits, nothing marked done.
   function seed() {
-    const t = new Date();
-    const k = keyOf(t);
-    const log = (pattern) => {
-      const o = {};
-      pattern.forEach((on, i) => { if (on) o[keyOf(addDays(t, i - (pattern.length - 1)))] = true; });
-      return o;
-    };
     return {
+      v: VERSION,
       texts: { appName: '하루 체크', homeTitle: '오늘 할 일', habitTitle: '나의 습관' },
-      tasks: [
-        { id: uid(), title: '아침 스트레칭', time: '07:00', cat: '건강', date: k, done: true },
-        { id: uid(), title: '팀 회의 준비', time: '10:30', cat: '업무', date: k, done: true },
-        { id: uid(), title: '이메일 회신', time: '11:00', cat: '업무', date: k, done: false },
-        { id: uid(), title: '주간 보고서 작성', time: '14:00', cat: '업무', date: k, done: false },
-      ],
-      habits: [
-        { id: uid(), name: '물 마시기', icon: 'drop', color: 'blue', log: log([1, 1, 1, 1, 1, 1, 0]) },
-        { id: uid(), name: '운동 30분', icon: 'run', color: 'green', log: log([0, 1, 1, 1, 1, 1, 0]) },
-        { id: uid(), name: '독서', icon: 'book', color: 'orange', log: log([1, 1, 1, 1, 1, 1, 0]) },
-        { id: uid(), name: '명상', icon: 'moon', color: 'pink', log: log([1, 0, 0, 0, 1, 1, 0]) },
-      ],
+      tasks: [],
+      habits: [],
     };
+  }
+
+  // Suggestions shown on an empty habits screen (one tap adds, starting today with no history).
+  const SUGGESTED = [
+    { name: '물 마시기', icon: 'drop', color: 'blue' },
+    { name: '운동 30분', icon: 'run', color: 'green' },
+    { name: '독서', icon: 'book', color: 'orange' },
+    { name: '명상', icon: 'moon', color: 'pink' },
+  ];
+
+  // Version 1 (first release, 2026-12-01) filled in fake sample history on first launch:
+  // habit check-ins on the days before install and two tasks pre-marked done.
+  // Remove only that fake data and keep everything the person entered.
+  const V1_RELEASE = '2026-12-01';
+  const V1_DONE_SAMPLES = ['아침 스트레칭', '팀 회의 준비'];
+  function migrate(s) {
+    if ((s.v || 1) >= VERSION) return s;
+    (s.habits || []).forEach((h) => {
+      h.log = h.log || {};
+      Object.keys(h.log).forEach((k) => { if (k < V1_RELEASE) delete h.log[k]; });
+      if (!h.createdOn) h.createdOn = V1_RELEASE;
+    });
+    (s.tasks || []).forEach((t) => {
+      // sample tasks were stored as done without a doneOn date; a real check always sets doneOn
+      if (t.done && !t.doneOn && V1_DONE_SAMPLES.includes(t.title)) t.done = false;
+    });
+    s.v = VERSION;
+    return s;
   }
 
   function load() {
     try {
       const raw = localStorage.getItem(STORE);
       if (raw) {
-        const s = JSON.parse(raw);
+        const s = migrate(JSON.parse(raw));
         const base = seed();
-        return { texts: { ...base.texts, ...(s.texts || {}) }, tasks: s.tasks || [], habits: s.habits || [] };
+        return { v: VERSION, texts: { ...base.texts, ...(s.texts || {}) }, tasks: s.tasks || [], habits: s.habits || [] };
       }
     } catch (_) { /* fall through */ }
     return seed();
@@ -132,6 +146,17 @@
     let n = 0;
     while (h.log[keyOf(d)]) { n++; d = addDays(d, -1); }
     return n;
+  }
+
+  // Last 7 days of habit check-ins, counting only days on which each habit already existed.
+  const since = (h) => h.createdOn || Object.keys(h.log).sort()[0] || today();
+  function habitWeek() {
+    let hit = 0, total = 0;
+    for (let i = 0; i < 7; i++) {
+      const dk = keyOf(addDays(new Date(), -i));
+      state.habits.forEach((h) => { if (dk >= since(h)) { total++; if (h.log[dk]) hit++; } });
+    }
+    return { hit, total };
   }
 
   let toastTimer;
@@ -219,7 +244,7 @@
         <div class="ring-float"><div class="ring3d">${layers}</div></div>
         <div class="ring-label"><div class="pct">${pct}%</div><div class="cnt">${list.length}개 중 ${done}개 완료</div></div>
       </div>
-      <section class="tasks">${items || '<div class="empty">오늘 할 일이 없어요.<br>오른쪽 위 + 버튼으로 추가해 보세요.</div>'}</section>
+      <section class="tasks">${items || '<div class="empty">아직 할 일이 없어요.<br>오른쪽 위 + 버튼으로 첫 할 일을 추가해 보세요.</div>'}</section>
       ${list.length ? '<p class="hint">글씨를 누르면 내용을 고칠 수 있어요</p>' : ''}`;
   }
 
@@ -240,10 +265,11 @@
           </button>
         </div>`;
     }).join('');
-    // weekly rate: last 7 days
-    let hit = 0, total = 0;
-    for (let i = 0; i < 7; i++) { const dk = keyOf(addDays(new Date(), -i)); state.habits.forEach((h) => { total++; if (h.log[dk]) hit++; }); }
+    const { hit, total } = habitWeek();
     const rate = total ? Math.round((hit / total) * 100) : 0;
+    const suggestions = state.habits.length ? '' : `
+      <p class="suggest-title">이런 습관은 어때요? 누르면 바로 추가돼요</p>
+      <div class="chips suggest">${SUGGESTED.map((h, i) => `<button class="chip" data-act="add-suggested" data-i="${i}">${esc(h.name)}</button>`).join('')}</div>`;
     return `
       <header class="header">
         <div>
@@ -256,6 +282,7 @@
         ${tiles}
         <button class="tile add" data-act="add-habit">${icon('plus', 22)}<span>새 습관</span></button>
       </section>
+      ${suggestions}
       ${state.habits.length ? `
       <div class="banner tilt">
         <div class="ico">${icon('flame', 24, 2.2)}</div>
@@ -271,18 +298,20 @@
       const dk = keyOf(d);
       const tasksDone = state.tasks.filter((t) => t.done && (t.doneOn || t.date) === dk).length;
       const habitsDone = state.habits.filter((h) => h.log[dk]).length;
-      days.push({ label: DAYS[d.getDay()], v: tasksDone + habitsDone, today: i === 0 });
+      days.push({ key: dk, label: DAYS[d.getDay()], v: tasksDone + habitsDone, today: i === 0 });
     }
     const max = Math.max(1, ...days.map((d) => d.v));
     const sum = days.reduce((a, d) => a + d.v, 0);
-    const avg = (sum / 7).toFixed(1);
+    // average only over days since the person started using the app (within the 7-day window)
+    const firstUse = [...state.habits.map(since), ...state.tasks.map((t) => t.date)].sort()[0] || today();
+    const activeDays = Math.max(1, days.filter((d) => d.key >= firstUse).length);
+    const avg = (sum / activeDays).toFixed(1);
     const startK = keyOf(addDays(now, -6));
     const range = state.tasks.filter((t) => t.date >= startK && t.date <= today());
     const tDone = range.filter((t) => t.done).length;
-    let hHit = 0;
-    for (let i = 0; i < 7; i++) { const dk = keyOf(addDays(now, -i)); state.habits.forEach((h) => { if (h.log[dk]) hHit++; }); }
-    const denom = range.length + state.habits.length * 7;
-    const rate = denom ? Math.round(((tDone + hHit) / denom) * 100) : 0;
+    const hw = habitWeek();
+    const denom = range.length + hw.total;
+    const rate = denom ? Math.round(((tDone + hw.hit) / denom) * 100) : 0;
     const best = state.habits.reduce((m, h) => Math.max(m, streak(h)), 0);
     return `
       <header class="header">
@@ -398,7 +427,7 @@
         const text = name.value.trim();
         if (!text) { name.focus(); name.placeholder = '이름을 입력해 주세요'; return; }
         if (h) Object.assign(h, { name: text, icon: ic, color: col });
-        else state.habits.push({ id: uid(), name: text, icon: ic, color: col, log: {} });
+        else state.habits.push({ id: uid(), name: text, icon: ic, color: col, log: {}, createdOn: today() });
         save(); closeSheet(); render(); toast(h ? '수정했어요' : '습관을 추가했어요');
       };
       if (h) $('#f-del').onclick = () => {
@@ -460,6 +489,11 @@
       case 'add-task': taskSheet(); break;
       case 'edit-habit': habitSheet(id); break;
       case 'add-habit': habitSheet(); break;
+      case 'add-suggested': {
+        const sg = SUGGESTED[Number(el.dataset.i)];
+        state.habits.push({ id: uid(), ...sg, log: {}, createdOn: today() });
+        save(); render(); toast(`'${sg.name}' 습관을 추가했어요`); break;
+      }
       case 'settings': settingsSheet(el.dataset.focus); break;
     }
   });
