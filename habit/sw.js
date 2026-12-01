@@ -1,5 +1,5 @@
 /* 하루 체크 service worker: 앱 파일을 저장해 두어 인터넷 없이도 열리게 합니다. */
-const CACHE = 'harucheck-v1';
+const CACHE = 'harucheck-v2';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
