@@ -99,7 +99,32 @@
   // ---------- helpers ----------
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (sel, root = document) => root.querySelector(sel);
-  const grad = (c) => { const [a, b] = COLORS[c] || COLORS.purple; return `background:linear-gradient(180deg,${a},${b});--sh:${b}66`; };
+  const darken = (hex, f) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - f)).toString(16).padStart(2, '0')).join('');
+  // gradient fill + colored shadow + darker solid edge (the "thickness" of 3D buttons)
+  const grad = (c) => { const [a, b] = COLORS[c] || COLORS.purple; return `background:linear-gradient(180deg,${a},${b});--sh:${b}88;--edge:${darken(b, 0.3)}`; };
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- finger-follow 3D tilt ----------
+  const MAX_TILT = 12;
+  function bindTilt(root) {
+    if (reduceMotion) return;
+    root.querySelectorAll('.tilt').forEach((el) => {
+      let down = false;
+      const move = (e) => {
+        const r = el.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) - 0.5;
+        const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) - 0.5;
+        el.classList.add('tilting');
+        el.style.transform = `perspective(700px) rotateX(${(-y * MAX_TILT).toFixed(2)}deg) rotateY(${(x * MAX_TILT).toFixed(2)}deg) scale3d(1.03,1.03,1.03)`;
+        el.style.setProperty('--gx', `${((x + 0.5) * 100).toFixed(0)}%`);
+        el.style.setProperty('--gy', `${((y + 0.5) * 100).toFixed(0)}%`);
+      };
+      const end = () => { down = false; el.classList.remove('tilting'); el.style.transform = ''; };
+      el.addEventListener('pointerdown', (e) => { down = true; move(e); });
+      el.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse') move(e); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => el.addEventListener(t, end));
+    });
+  }
 
   function streak(h) {
     let d = new Date();
@@ -122,8 +147,10 @@
   // ---------- views ----------
   let tab = (location.hash || '#home').slice(1);
   if (!['home', 'habits', 'stats'].includes(tab)) tab = 'home';
+  let lastPct = 0;
 
-  function render() {
+  // animate = true when a screen opens (cards fly in); false for in-place updates like a check
+  function render(animate = false) {
     document.title = state.texts.appName;
     document.querySelectorAll('.tab').forEach((b) => {
       b.classList.toggle('on', b.dataset.tab === tab);
@@ -131,10 +158,14 @@
     });
     const v = $('#view');
     v.innerHTML = tab === 'home' ? homeView() : tab === 'habits' ? habitsView() : statsView();
-    if (tab === 'home') requestAnimationFrame(() => {
-      const bar = v.querySelector('.ring .bar');
-      if (bar) bar.style.strokeDashoffset = bar.dataset.offset;
-    });
+    if (animate && !reduceMotion) {
+      v.querySelectorAll('.ring-stage, .tilt').forEach((el, i) => { el.classList.add('enter'); el.style.setProperty('--i', i); });
+      v.querySelectorAll('.pillar').forEach((el, j) => { el.classList.add('grow'); el.style.setProperty('--j', j); });
+    }
+    bindTilt(v);
+    if (tab === 'home') requestAnimationFrame(() => requestAnimationFrame(() => {
+      v.querySelectorAll('.ring-layer .bar').forEach((bar) => { bar.style.strokeDashoffset = bar.dataset.offset; });
+    }));
   }
 
   function homeView() {
@@ -144,9 +175,22 @@
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.time || '99').localeCompare(b.time || '99')));
     const done = list.filter((t) => t.done).length;
     const pct = list.length ? Math.round((done / list.length) * 100) : 0;
-    const C = 2 * Math.PI * 92;
+    // 3D donut: a stack of identical rings pushed back in depth; the top one is the colored face
+    const C = 2 * Math.PI * 100;
+    const from = C * (1 - lastPct / 100), to = C * (1 - pct / 100);
+    lastPct = pct;
+    const LAYERS = 12;
+    let layers = '';
+    for (let i = LAYERS - 1; i >= 0; i--) {
+      const top = i === 0;
+      layers += `<svg class="ring-layer" viewBox="0 0 240 240" style="transform:translateZ(${(-i * 1.5).toFixed(1)}px)">
+        <circle cx="120" cy="120" r="100" fill="none" stroke="${top ? '#E3E5F2' : '#C9CCE0'}" stroke-width="30"/>
+        <circle class="bar" cx="120" cy="120" r="100" fill="none" stroke="${top ? 'url(#rg)' : '#3A33B5'}" stroke-width="30" stroke-linecap="round"
+          transform="rotate(-90 120 120)" stroke-dasharray="${C}" stroke-dashoffset="${from}" data-offset="${to}" ${pct === 0 ? 'stroke-opacity="0"' : ''}/>
+      </svg>`;
+    }
     const items = list.map((t) => `
-      <div class="task card ${t.done ? 'done' : ''}">
+      <div class="task card tilt ${t.done ? 'done' : ''}">
         <button class="check ${t.done ? 'on' : ''}" data-act="toggle-task" data-id="${t.id}" aria-label="${t.done ? '완료 취소' : '완료'}">${t.done ? icon('check', 16, 3) : ''}</button>
         <button class="body" data-act="edit-task" data-id="${t.id}">
           <div class="title">${esc(t.title)}</div>
@@ -169,16 +213,11 @@
           <button class="clay-btn" data-act="add-task" aria-label="할 일 추가">${icon('plus', 22, 2.5)}</button>
         </div>
       </header>
-      <div class="ring-wrap">
-        <div class="ring">
-          <svg width="210" height="210" viewBox="0 0 210 210">
-            <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B8BFF"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs>
-            <circle class="track" cx="105" cy="105" r="92" fill="none" stroke-width="27"/>
-            <circle class="bar" cx="105" cy="105" r="92" fill="none" stroke="url(#rg)" stroke-width="27" stroke-linecap="round"
-              stroke-dasharray="${C}" stroke-dashoffset="${C}" data-offset="${C * (1 - pct / 100)}" ${pct === 0 ? 'stroke-opacity="0"' : ''}/>
-          </svg>
-          <div class="center"><div class="pct">${pct}%</div><div class="cnt">${list.length}개 중 ${done}개</div></div>
-        </div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A3A3FF"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs></svg>
+      <div class="ring-stage" role="img" aria-label="진행률 ${pct}%">
+        <div class="ring-shadow"></div>
+        <div class="ring-float"><div class="ring3d">${layers}</div></div>
+        <div class="ring-label"><div class="pct">${pct}%</div><div class="cnt">${list.length}개 중 ${done}개 완료</div></div>
       </div>
       <section class="tasks">${items || '<div class="empty">오늘 할 일이 없어요.<br>오른쪽 위 + 버튼으로 추가해 보세요.</div>'}</section>
       ${list.length ? '<p class="hint">글씨를 누르면 내용을 고칠 수 있어요</p>' : ''}`;
@@ -190,12 +229,12 @@
     const tiles = state.habits.map((h) => {
       const on = !!h.log[k];
       return `
-        <div class="tile card">
+        <div class="tile card tilt">
           <div class="top">
             <button class="badge press" style="${grad(h.color)}" data-act="edit-habit" data-id="${h.id}" aria-label="${esc(h.name)} 수정">${icon(h.icon, 26, 2.2)}</button>
             <button class="check ${on ? 'on' : ''}" data-act="toggle-habit" data-id="${h.id}" aria-label="${on ? '오늘 체크 취소' : '오늘 체크'}">${on ? icon('check', 14, 3) : ''}</button>
           </div>
-          <button data-act="edit-habit" data-id="${h.id}" style="text-align:left">
+          <button class="label" data-act="edit-habit" data-id="${h.id}" style="text-align:left">
             <div class="name">${esc(h.name)}</div>
             <div class="streak">${streak(h)}일 연속</div>
           </button>
@@ -218,7 +257,7 @@
         <button class="tile add" data-act="add-habit">${icon('plus', 22)}<span>새 습관</span></button>
       </section>
       ${state.habits.length ? `
-      <div class="banner">
+      <div class="banner tilt">
         <div class="ico">${icon('flame', 24, 2.2)}</div>
         <div><b>최근 7일 ${rate}% 달성</b><span>습관 이름이나 아이콘을 누르면 고칠 수 있어요</span></div>
       </div>` : ''}`;
@@ -249,15 +288,15 @@
       <header class="header">
         <div><div class="small">최근 7일</div><h1>${rate}% 달성</h1></div>
       </header>
-      <section class="chart card">
+      <section class="chart card tilt">
         <div class="head"><b>하루 완료 개수</b><span>평균 ${avg}개</span></div>
         <div class="bars">
           ${days.map((d) => `<div class="col ${d.today ? 'today' : ''}"><span class="v">${d.v}</span><div class="pillar" style="height:${Math.round(28 + (d.v / max) * 132)}px"></div><span class="d">${d.label}</span></div>`).join('')}
         </div>
       </section>
       <section class="stat-tiles">
-        <div class="stat card"><div class="badge" style="${grad('orange')}">${icon('flame', 18, 2.4)}</div><div class="l">최장 연속</div><div class="n">${best}일</div></div>
-        <div class="stat card"><div class="badge" style="${grad('green')}">${icon('check', 18, 2.6)}</div><div class="l">완료한 일</div><div class="n">${tDone}개</div></div>
+        <div class="stat card tilt"><div class="badge" style="${grad('orange')}">${icon('flame', 18, 2.4)}</div><div class="l">최장 연속</div><div class="n">${best}일</div></div>
+        <div class="stat card tilt"><div class="badge" style="${grad('green')}">${icon('check', 18, 2.6)}</div><div class="l">완료한 일</div><div class="n">${tDone}개</div></div>
       </section>`;
   }
 
@@ -428,7 +467,7 @@
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
     tab = b.dataset.tab;
     history.replaceState(null, '', '#' + tab);
-    render();
+    render(true);
     window.scrollTo(0, 0);
   }));
 
@@ -438,7 +477,7 @@
     if (!document.hidden && today() !== lastDay) { lastDay = today(); render(); }
   });
 
-  render();
+  render(true);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
