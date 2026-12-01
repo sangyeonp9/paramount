@@ -1,0 +1,18 @@
+{
+  "name": "하루 체크 - 할 일 · 습관",
+  "short_name": "하루 체크",
+  "description": "할 일과 습관을 한 곳에서, 심플하게",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF0F7",
+  "theme_color": "#EEF0F7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
