@@ -14,7 +14,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "png")
 
 LINE = (74, 52, 40, 255)      # 외곽선(진갈색)
 BODY = (255, 228, 200, 255)   # 몸통(크림)
-CHEEK = (255, 160, 170, 200)
+CHEEK = (255, 175, 176, 255)
 WHITE = (255, 255, 255, 255)
 PINK = (255, 92, 132, 255)
 BLUE = (110, 190, 255, 255)
@@ -42,6 +42,7 @@ class Pen:
     def __init__(self):
         self.img = Image.new("RGBA", (SIZE * S, SIZE * S), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.img)
+        self.td = self.d  # 큰 문구를 그릴 대상 (GIF 생성 시 별도 레이어로 분리)
 
     @staticmethod
     def _b(cx, cy, w, h):
@@ -85,11 +86,11 @@ class Pen:
 
     def text(self, s, color, y=306, px=50):
         f = font(px)
-        self.d.text((SIZE / 2 * S, y * S), s, font=f, anchor="mm", fill=color,
+        self.td.text((SIZE / 2 * S, y * S), s, font=f, anchor="mm", fill=color,
                     stroke_width=int(7 * S), stroke_fill=WHITE)
-        self.d.text((SIZE / 2 * S, y * S), s, font=f, anchor="mm", fill=color,
+        self.td.text((SIZE / 2 * S, y * S), s, font=f, anchor="mm", fill=color,
                     stroke_width=int(3 * S), stroke_fill=LINE)
-        self.d.text((SIZE / 2 * S, y * S), s, font=f, anchor="mm", fill=color)
+        self.td.text((SIZE / 2 * S, y * S), s, font=f, anchor="mm", fill=color)
 
     def small(self, s, x, y, px, color=LINE):
         self.d.text((x * S, y * S), s, font=font(px), anchor="mm", fill=color,
@@ -160,7 +161,7 @@ def eyes_cry(p, cx=180, cy=150, gap=46):
         # 눈물 폭포
         x = cx + sgn * gap
         p.poly([(x - 9, cy + 6), (x + 9, cy + 6), (x + 13, cy + 70), (x - 13, cy + 70)],
-               (150, 210, 255, 230), outline=LINE, width=3)
+               (160, 214, 255, 255), outline=LINE, width=3)
 
 
 def brows_angry(p, cx=180, cy=118, gap=46):
