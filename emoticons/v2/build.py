@@ -1,6 +1,7 @@
 """v2 빌드: stickers.html 을 Chromium 으로 렌더한 프레임을 GIF/PNG 로 묶는다.
 
-실행: python3 build.py            (렌더 + 360px, 180px 버전 생성)
+실행: python3 build.py                       (덤덤냥: stickers.html → out/, out_small/)
+      python3 build.py jindo.html jindo        (진도리: → jindo/out/, jindo/out_small/)
 필요: node + playwright(크로미움), Pillow
 """
 import glob
@@ -17,14 +18,15 @@ sys.path.insert(0, os.path.dirname(HERE))
 from make_gifs import save_gif  # noqa: E402
 
 FRAMES, DURATION = 16, 80
-STILL = {"05_form": 12, "11_hyunta": 12, "04_T": 12}  # 정지 PNG 로 쓸 프레임 (기본 4)
+STILL = {"05_form": 12, "11_hyunta": 12, "04_T": 12, "13_form": 12}  # 정지 PNG 로 쓸 프레임 (기본 4)
 
 
-def main():
+def main(html="stickers.html", sub=""):
+    base = os.path.join(HERE, sub)
     tmp = tempfile.mkdtemp(prefix="frames_")
-    subprocess.run(["node", os.path.join(HERE, "render.js"), tmp, str(FRAMES)], check=True)
+    subprocess.run(["node", os.path.join(HERE, "render.js"), tmp, str(FRAMES), html], check=True)
     ids = sorted({os.path.basename(p).split("__")[0] for p in glob.glob(f"{tmp}/*.png")})
-    sizes = {360: os.path.join(HERE, "out"), 180: os.path.join(HERE, "out_small")}
+    sizes = {360: os.path.join(base, "out"), 180: os.path.join(base, "out_small")}
     anims = {px: [] for px in sizes}
     for id_ in ids:
         raw = [Image.open(f"{tmp}/{id_}__{i:02d}.png").convert("RGBA") for i in range(FRAMES)]
@@ -48,10 +50,10 @@ def main():
             d.rounded_rectangle([x, y, x + cell, y + cell], 16, fill=(255, 255, 255, 255))
             sh.alpha_composite(fr[i].resize((cell, cell), Image.LANCZOS), (x, y))
         return sh
-    save_gif([sheet(i) for i in range(FRAMES)], os.path.join(HERE, "preview_anim.gif"), transparent=False)
-    sheet(4).convert("RGB").save(os.path.join(HERE, "preview.png"))
+    save_gif([sheet(i) for i in range(FRAMES)], os.path.join(base, "preview_anim.gif"), transparent=False)
+    sheet(4).convert("RGB").save(os.path.join(base, "preview.png"))
     print("previews done")
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:3])
