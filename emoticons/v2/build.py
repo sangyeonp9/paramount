@@ -27,7 +27,7 @@ def main(html="stickers.html", sub=""):
     tmp = tempfile.mkdtemp(prefix="frames_")
     subprocess.run(["node", os.path.join(HERE, "render.js"), tmp, str(FRAMES), html], check=True)
     ids = sorted({os.path.basename(p).split("__")[0] for p in glob.glob(f"{tmp}/*.png")})
-    sizes = {360: os.path.join(base, "out"), 180: os.path.join(base, "out_small")}
+    sizes = {360: os.path.join(base, "out"), 180: os.path.join(base, "out_small"), 120: os.path.join(base, "out_tiny")}
     anims = {px: [] for px in sizes}
     for id_ in ids:
         raw = [Image.open(f"{tmp}/{id_}__{i:02d}.png").convert("RGBA") for i in range(FRAMES)]
