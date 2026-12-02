@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Jua; src: url('fonts/Jua-Regular.ttf'); }
+html, body { margin: 0; background: transparent; }
+svg { display: block; }
+</style></head>
+<body>
+<svg id="s" width="360" height="360" viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="jindo_core.js"></script>
+<script>
+/* 진도리 시즌2 — 옆모습·뒷모습·엎드리기·뒤집기·웅크리기·클로즈업 등 다양한 자세와 상황 */
+
+/* ---------------- 옆모습 (오른쪽을 봄) ---------------- */
+const SHEAD = 'M210,140 C210,104 236,86 262,88 C284,90 296,106 296,122 L318,132 C331,137 331,157 316,161 L291,165 C277,183 246,189 228,177 C214,168 210,154 210,140 Z';
+const SEAR = 'M212,112 C208,86 212,64 220,48 C223,43 228,43 231,48 C239,64 243,86 241,106 Z';
+const SEAR_IN = 'M219,104 C217,86 220,68 225,58 C226,55 228,55 229,58 C234,70 236,86 235,100 Z';
+function leg(x, y, ang, len = 34, fill = C.fur) {
+  return `<g transform="translate(${x} ${y}) rotate(${ang})">` +
+    P(`M-9,0 L-9,${len} C-9,${len + 9} 9,${len + 9} 9,${len} L9,0 Z`, fill, 5) +
+    `<ellipse cx="0" cy="${len + 2}" rx="8" ry="5" fill="${C.cream}"/></g>`;
+}
+function sideHead(g, t) {
+  const eyeX = 270, eyeY = 122;
+  let eyeSvg = '';
+  if (g.eye === 'dot') eyeSvg = `<ellipse cx="${eyeX}" cy="${eyeY}" rx="6" ry="8" fill="${C.line}"/><circle cx="${eyeX + 2}" cy="${eyeY - 3}" r="2.3" fill="#fff"/>`;
+  if (g.eye === 'blank') eyeSvg = `<circle cx="${eyeX}" cy="${eyeY + 1}" r="3.4" fill="${C.line}"/>`;
+  if (g.eye === 'happy') eyeSvg = L(`M${eyeX - 9},${eyeY + 3} Q${eyeX},${eyeY - 7} ${eyeX + 9},${eyeY + 3}`, 5);
+  if (g.eye === 'firm') eyeSvg = `<ellipse cx="${eyeX}" cy="${eyeY + 1}" rx="6" ry="6.5" fill="${C.line}"/>` + L(`M${eyeX - 9},${eyeY - 9} L${eyeX + 9},${eyeY - 4}`, 5);
+  let m = '';
+  if (g.mouth === 'open') m = P('M300,160 Q300,186 310,186 Q320,186 316,161 Z', C.tongue, 3.4) + L('M296,159 Q306,168 320,160', 4);
+  if (g.mouth === 'w') m = L('M296,159 Q306,167 319,160', 4);
+  if (g.mouth === 'flat') m = L('M298,161 L317,160', 4);
+  return `<g transform="translate(${g.hx} ${g.hy}) rotate(${g.hrot} 250 150)">
+    <g transform="rotate(${-g.earBack} 228 104) translate(14 2)">${P(SEAR, C.shade)}</g>
+    ${P(SHEAD, C.fur)}
+    <g clip-path="url(#sheadclip)"><path d="M196,154 C232,154 262,142 292,128 L340,128 L340,210 L196,210 Z" fill="${C.cream}"/></g>
+    ${P(SHEAD)}
+    <g transform="rotate(${-g.earBack} 228 104)">${P(SEAR, C.fur)}${P(SEAR_IN, C.earIn, 0)}</g>
+    <ellipse cx="266" cy="104" rx="7" ry="4.5" fill="${C.cream}"/>
+    ${eyeSvg}
+    <path d="M314,132 Q328,131 330,142 Q329,151 318,150 Q311,147 314,132 Z" fill="${C.nose}" stroke="${C.line}" stroke-width="2.4"/>
+    <ellipse cx="282" cy="150" rx="12" ry="7" fill="url(#blush)" opacity="${g.blush}"/>
+    ${m}${g.face || ''}
+  </g>`;
+}
+function sideDog(o, t) {
+  const g = Object.assign({ x: 0, y: 0, pose: 'run', phase: 0, eye: 'dot', mouth: 'w', earBack: 0, wag: 0, blush: .9,
+    hx: 0, hy: 0, hrot: 0, front: '' }, o);
+  let s = '';
+  if (g.pose === 'run') {
+    const a = 28 * Math.sin(TAU * g.phase), b = 28 * Math.sin(TAU * g.phase + Math.PI);
+    const tl = 'M112,186 C88,178 84,148 104,138 C122,130 134,148 122,158';
+    s += leg(250, 220, a * 0.8, 34, C.shade) + leg(140, 220, b * 0.8, 34, C.shade);
+    s += `<g transform="rotate(${g.wag} 112 186)">${L(tl, 30, C.line)}${L(tl, 20, C.fur)}</g>`;
+    s += P('M104,196 C104,168 140,158 196,162 C238,165 262,182 262,206 C262,232 238,244 198,244 L142,244 C116,244 104,226 104,196 Z', C.fur);
+    s += `<path d="M140,236 C170,246 220,246 248,232 L248,246 L140,246 Z" fill="${C.cream}"/>`;
+    s += leg(232, 222, b, 36) + leg(124, 222, a, 36);
+    s += L('M232,166 Q240,186 252,196', 13, C.line) + L('M232,166 Q240,186 252,196', 8, C.collar);
+    s += sideHead(g, t);
+  } else { // sit
+    const tl = 'M122,214 C96,206 92,174 112,166 C130,158 142,176 130,186';
+    s += leg(228, 222, 0, 44, C.shade);
+    s += `<g transform="rotate(${g.wag} 122 214)">${L(tl, 30, C.line)}${L(tl, 20, C.fur)}</g>`;
+    s += P('M150,168 C178,156 222,166 230,198 L234,262 C234,274 220,278 200,278 L132,278 C104,278 94,256 102,230 C108,204 124,178 150,168 Z', C.fur);
+    s += `<path d="M206,180 C222,190 230,214 230,240 L230,278 L206,278 Z" fill="${C.cream}"/>`;
+    s += P('M150,168 C178,156 222,166 230,198 L234,262 C234,274 220,278 200,278 L132,278 C104,278 94,256 102,230 C108,204 124,178 150,168 Z');
+    s += `<ellipse cx="128" cy="274" rx="20" ry="8" fill="${C.cream}" stroke="${C.line}" stroke-width="4.5"/>`;
+    s += leg(214, 224, 0, 44);
+    g.hx += -30; g.hy += -16;
+    s += sideHead(g, t);
+  }
+  return `<g transform="translate(${g.x} ${g.y})">${s}${g.front}</g>`;
+}
+
+/* ---------------- 뒷모습 ---------------- */
+function backDog(o, t) {
+  const g = Object.assign({ x: 0, y: 0, rot: 0, head: 0, ears: 0, wag: 0, front: '' }, o);
+  const EARB = 'M101,126 C96,94 100,58 110,32 C113,25 120,24 125,30 C142,50 157,72 165,92 Z';
+  const tl = 'M182,258 C170,226 196,204 222,212 C244,220 240,248 220,248 C206,248 204,232 216,230';
+  return `<g transform="translate(${g.x} ${g.y}) translate(180 274) rotate(${g.rot}) translate(-180 -274)">
+    ${P(BODY, C.fur)}
+    <ellipse cx="136" cy="272" rx="17" ry="8" fill="${C.cream}" stroke="${C.line}" stroke-width="4.5"/>
+    <ellipse cx="224" cy="272" rx="17" ry="8" fill="${C.cream}" stroke="${C.line}" stroke-width="4.5"/>
+    ${L('M126,204 Q180,222 234,204', 12, C.line)}${L('M126,204 Q180,222 234,204', 7, C.collar)}
+    <g transform="rotate(${g.head} 180 206)">
+      <g transform="rotate(${-g.ears} 132 104)">${P(EARB, C.fur)}${P('M116,106 C114,86 117,66 122,52 C130,66 138,80 143,92 Z', C.shade, 0)}</g>
+      <g transform="rotate(${g.ears} 228 104)">${P(mirror(EARB), C.fur)}${P(mirror('M116,106 C114,86 117,66 122,52 C130,66 138,80 143,92 Z'), C.shade, 0)}</g>
+      ${P(HEAD, C.fur)}
+      <g clip-path="url(#headclip)">
+        <ellipse cx="92" cy="196" rx="30" ry="26" fill="${C.cream}"/><ellipse cx="268" cy="196" rx="30" ry="26" fill="${C.cream}"/>
+        <path d="M150,80 C170,96 190,96 210,80" fill="none" stroke="${C.shade}" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      ${P(HEAD)}
+      ${g.face || ''}
+    </g>
+    <g transform="rotate(${g.wag} 182 258)">${L(tl, 40, C.line)}${L(tl, 28, C.fur)}${L('M192,246 C186,226 200,214 218,218', 8, C.cream)}</g>
+    ${g.front}
+  </g>`;
+}
+
+/* ---------------- 엎드림 (납작) ---------------- */
+function flatDog(o, t) {
+  const g = Object.assign({ sy: 1 }, o);
+  const body = `<g transform="translate(180 268) scale(1 ${g.sy}) translate(-180 -268)">` +
+    L('M296,222 C320,212 326,190 310,184 C298,180 292,196 302,200', 26, C.line) + L('M296,222 C320,212 326,190 310,184 C298,180 292,196 302,200', 17, C.fur) +
+    P('M58,238 C58,208 110,194 180,194 C250,194 302,208 302,238 C302,260 270,270 180,270 C90,270 58,260 58,238 Z', C.fur) +
+    `<ellipse cx="74" cy="262" rx="18" ry="8" fill="${C.cream}" stroke="${C.line}" stroke-width="4.5"/><ellipse cx="286" cy="262" rx="18" ry="8" fill="${C.cream}" stroke="${C.line}" stroke-width="4.5"/></g>`;
+  return body + dog(Object.assign({ body: false, tail: false, paws: '', y: 56 }, o.dog), t) +
+    mitten(124, 264, 0, 1.05) + mitten(236, 264, 0, 1.05) + (o.front || '');
+}
+
+/* ---------------- 소품 ---------------- */
+const coin = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="13" fill="${C.gold}" stroke="${C.line}" stroke-width="3"/><circle r="7.5" fill="none" stroke="#e0a800" stroke-width="2.5"/></g>`;
+const ball = (x, y, r = 20, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})"><circle r="${r}" fill="#d6ef4f" stroke="${C.line}" stroke-width="4"/>` +
+  L(`M${-r * 0.9},${-r * 0.4} Q0,${-r * 0.05} ${r * 0.9},${-r * 0.4}`, 3, '#fff') + L(`M${-r * 0.9},${r * 0.45} Q0,${r * 0.1} ${r * 0.9},${r * 0.45}`, 3, '#fff') + '</g>';
+
+/* ---------------- 스티커 16종 ---------------- */
+const STICKERS = {
+  '01_missyou': t => { // 화면에 얼굴 꾹 (클로즈업)
+    const p = abs(sin(t, 2));
+    const k = 1.72 + 0.08 * p;
+    let glass = L('M30,40 L70,0', 6, '#ffffff') + L('M300,360 L350,300', 6, '#ffffff');
+    return dog({ body: false, tail: false, paws: '', sx: k, sy: k * (1 - 0.03 * p), y: 118 + 4 * p, eyes: 'sparkle', mouth: 'tongue', blush: 1 }, t) +
+      mitten(64, 258, 20, 1.6 + 0.1 * p) + mitten(296, 258, -20, 1.6 + 0.1 * p) + glass +
+      small('꾹', 312, 70, 34, '#ff6b8f', 12) + text('보고 싶었어!!', '#ff5c84', 48);
+  },
+  '02_peek': t => { // 빼꼼
+    const u = Math.min(1, Math.max(0, (sin(t, 1, -0.25) + 1) / 2 * 1.4 - 0.2));
+    const y = 128 - 58 * u;
+    return `<g clip-path="url(#above)">` + dog({ body: false, tail: false, paws: '', y, eyes: 'dot', mouth: 'none', ears: 4 * sin(t, 2), blush: .8 }, t) + '</g>' +
+      P('M14,238 L346,238 L346,284 L14,284 Z', '#c98d55', 5) + L('M22,248 L338,248', 4, '#e0ac78') +
+      mitten(132, 240, 0, 1.05) + mitten(228, 240, 0, 1.05) +
+      small('(빼꼼)', 290, 70, 26, '#a0806a', 8) + text('뭐해?', '#e0782a', 54, 326);
+  },
+  '03_sulk': t => { // 뒷모습 삐짐
+    const shake = 2 * sin(t, 4);
+    const pf = (t * 2) % 1;
+    return backDog({ head: -6 + shake, ears: -6, wag: -10,
+      front: puff(84 - 20 * pf, 120 - 10 * pf, 0.9 + 0.4 * pf, '#f3f3f3') + small('흥!', 64, 98, 30, '#e05a4a', -12) +
+        small('(쳐다보지 마)', 280, 72, 20) }, t) + text('흥! 삐졌어', '#e05a4a', 52);
+  },
+  '04_rain': t => { // 창밖 보는 뒷모습
+    let rain = '';
+    for (let i = 0; i < 9; i++) {
+      const u = (t * 2 + i * 0.37) % 1, x = 76 + (i * 29) % 210, y = 26 + 160 * u;
+      rain += L(`M${x},${y} l-4,12`, 3, '#7fb6e8');
+    }
+    const win = `<rect x="66" y="16" width="228" height="184" rx="10" fill="#d7ecfb" stroke="${C.line}" stroke-width="5"/>` +
+      `<path d="M80,170 C120,150 150,160 180,150 C210,140 250,150 280,140 L280,190 L80,190 Z" fill="#a8cfa0" opacity=".7"/>` + rain +
+      L('M180,16 L180,200', 6) + L('M66,108 L294,108', 6) + `<rect x="56" y="196" width="248" height="14" rx="4" fill="#c98d55" stroke="${C.line}" stroke-width="4"/>`;
+    return win + backDog({ y: 6, ears: 14, head: 2 * sin(t), wag: -6 }, t) + text('비 와서 산책 못 감…', '#4f8fc6', 36);
+  },
+  '05_lol': t => { // 뒤집어져서 웃음
+    const r = 10 * sin(t, 2);
+    const k = (t * 3) % 1;
+    return `<g transform="translate(180 158) rotate(${180 + r}) scale(.86) translate(-180 -158)">` +
+      dog({ eyes: 'xx', mouth: 'grin', blush: 1, wag: 16 * sin(t, 4), paws: mitten(150, 264, 25 * sin(t, 4)) + mitten(210, 264, -25 * sin(t, 4)) }, t) + '</g>' +
+      small('ㅋ', 50, 80 - 14 * k, 34, '#ff7a2b', -10) + small('ㅋ', 310, 70 - 14 * ((k + .5) % 1), 40, '#ff7a2b', 10) + small('ㅋ', 316, 200, 28, '#ff7a2b', 15) +
+      text('개웃겨 ㅋㅋㅋ', '#ff7a2b', 50);
+  },
+  '06_nowork': t => { // 납작 엎드림
+    const melt = abs(sin(t));
+    return flatDog({ sy: 1 - 0.06 * melt, dog: { eyes: 'blank', mouth: 'flat', blush: .3, ears: 26 + 6 * melt, sy: 1 - 0.04 * melt, head: 4 },
+      front: drop(282, 150, 1) }, t) + small('(녹는 중)', 286, 104, 22) + text('출근하기 싫다…', '#7a6f8a', 44);
+  },
+  '07_curl': t => { // 동그랗게 말려서 잠
+    const br = 0.025 * sin(t);
+    const tl = 'M300,222 C298,262 222,278 150,264 C124,258 112,246 120,236';
+    const bub = 7 + 8 * abs(sin(t));
+    return `<g transform="translate(180 270) scale(${1 + br} ${1 - br}) translate(-180 -270)">` +
+      P('M58,216 C58,160 118,140 188,140 C258,140 308,170 308,214 C308,254 262,274 186,274 C108,274 58,258 58,216 Z', C.fur) +
+      `<path d="M230,150 C270,160 300,186 300,210" fill="none" stroke="${C.shade}" stroke-width="8" stroke-linecap="round"/>` +
+      dog({ body: false, tail: false, paws: '', sx: .74, sy: .74, x: -36, y: 26, head: -10, eyes: 'content', mouth: 'w', ears: -16, blush: .9,
+        face: `<circle cx="${200 + bub * .4}" cy="${166 - bub * .2}" r="${bub}" fill="#d9f0ff" stroke="${C.line}" stroke-width="2.6"/>` }, t) +
+      L(tl, 34, C.line) + L(tl, 24, C.fur) + L('M286,232 C276,258 222,268 160,258', 8, C.cream) + '</g>' +
+      small('Z', 262, 112, 34, '#7a8fe0') + small('z', 290, 86, 26, '#7a8fe0') + small('z', 312, 64, 20, '#7a8fe0') + text('5분만 더…', '#7a8fe0', 52);
+  },
+  '08_meong': t => { // 멍때리기 (옆모습)
+    const blink = (t % 0.5) > 0.45;
+    const fly = `<g transform="translate(${120 + 40 * sin(t)} ${70 + 12 * sin(t, 2)})"><circle r="4" fill="${C.line}"/><ellipse cx="-3" cy="-5" rx="4" ry="2.5" fill="#fff" stroke="${C.line}" stroke-width="1.5"/><ellipse cx="3" cy="-5" rx="4" ry="2.5" fill="#fff" stroke="${C.line}" stroke-width="1.5"/></g>`;
+    return sideDog({ pose: 'sit', eye: blink ? 'happy' : 'blank', mouth: 'flat', blush: .3, wag: 3 * sin(t), x: 0, y: 0,
+      front: `<ellipse cx="300" cy="64" rx="42" ry="26" fill="#fff" stroke="${C.line}" stroke-width="4"/><circle cx="272" cy="98" r="5" fill="#fff" stroke="${C.line}" stroke-width="3"/>` +
+        small('……', 300, 72, 26, '#8a7a6a') + fly }, t) + text('멍~ 때리는 중', '#8a6f5a', 46);
+  },
+  '09_run': t => { // 칼퇴 (옆모습 달리기)
+    const bob = -6 * abs(sin(t, 2));
+    let dust = '';
+    for (let i = 0; i < 3; i++) { const u = (t * 2 + i / 3) % 1; dust += puff(96 - 70 * u, 250 - 6 * u, 0.6 + 0.6 * u, '#efe6da'); }
+    let lines = '';
+    for (let i = 0; i < 3; i++) { const u = (t * 3 + i * 0.3) % 1; lines += L(`M${60 - 50 * u},${150 + i * 30} l-36,0`, 4, '#c8b8a8'); }
+    return dust + lines + sideDog({ pose: 'run', phase: t * 2, eye: 'happy', mouth: 'open', earBack: 30, wag: 10 * sin(t, 4), y: bob, x: -20, hrot: -4 }, t) +
+      text('칼퇴 간다!!', '#2fa36b', 52);
+  },
+  '10_ball': t => { // 공 물고 옴
+    const bob = abs(sin(t, 2));
+    return dog({ y: -6 * bob, head: 4 * sin(t, 2), eyes: 'sparkle', mouth: 'none', wag: 18 * sin(t, 4), blush: 1,
+      face: ball(180, 186, 22, 20 * sin(t, 2)) + `<path d="M196,198 C194,208 202,212 204,206 Z" fill="#cfeaff" stroke="${C.line}" stroke-width="2"/>`,
+      front: wagLines(t) }, t) + text('공 던져줘!', '#7bb32e', 52);
+  },
+  '11_eat': t => { // 밥그릇에 얼굴 파묻기
+    const bob = 5 * abs(sin(t, 4));
+    let bits = '';
+    for (let i = 0; i < 4; i++) { const u = (t * 2 + i / 4) % 1; bits += `<circle cx="${130 + i * 34 + 10 * sin(u)}" cy="${222 - 60 * u + 80 * u * u}" r="4" fill="#a8683a" stroke="${C.line}" stroke-width="1.5"/>`; }
+    return dog({ y: 52 + bob, eyes: 'content', mouth: 'none', paws: '', blush: 1, ears: -6, wag: 14 * sin(t, 4) }, t) + bits +
+      `<ellipse cx="180" cy="236" rx="92" ry="14" fill="#3f86d6" stroke="${C.line}" stroke-width="5"/>` +
+      P('M88,236 L272,236 L256,282 L104,282 Z', '#5aa0e8', 5) + `<ellipse cx="180" cy="262" rx="20" ry="8" fill="#fff" opacity=".6"/>` +
+      small(t % 0.5 < 0.25 ? '냠냠' : '쩝쩝', 300, 160, 28, '#e0782a', 10) + text('먹을 땐 건드리지 마', '#e0782a', 38);
+  },
+  '12_gaedeuk': t => { // 개이득
+    let rain = '';
+    for (let i = 0; i < 5; i++) { const u = (t + i / 5) % 1; rain += i % 2 ? coin(50 + i * 64, -10 + 150 * u, 0.9) : bone(50 + i * 64, -10 + 150 * u, 0.55, 40 * u); }
+    return rain + dog({ eyes: 'happy', mouth: 'grin', blush: 1, wag: 16 * sin(t, 4), y: -6 * abs(sin(t, 2)),
+      paws: arm(132, 222, 100, 210, 96, 168) + mitten(96, 164, 10, 1.05) + arm(228, 222, 260, 210, 264, 168) + mitten(264, 164, -10, 1.05) }, t) +
+      small('+1', 70, 220, 28, '#e0a800', -10) + text('개이득!', '#e09a00', 58);
+  },
+  '13_heol': t => { // 헐 (털 쭈뼛)
+    const k = Math.exp(-((t * 2) % 1) * 5);
+    const spikes = L('M146,82 L154,58 L162,78 L172,50 L180,76 L190,52 L198,78 L206,58 L214,82', 5);
+    return dog({ y: -24 * k, sx: 1 - 0.04 * k, sy: 1 + 0.06 * k, x: 2 * sin(t, 10), eyes: 'shock', mouth: 'o', brows: 'worried', ears: -8, blush: .3, tail: true,
+      face: spikes, front: L('M52,70 L76,96', 6, '#ff8a3d') + L('M80,48 L90,84', 6, '#ff8a3d') + L('M308,70 L284,96', 6, '#ff8a3d') + L('M280,48 L270,84', 6, '#ff8a3d') }, t) +
+      text('헐!!!', '#ff6a2b', 62);
+  },
+  '14_hide': t => { // 상자에 숨기 (엉덩이만)
+    const w = 18 * sin(t, 3);
+    const tl = 'M180,150 C168,120 192,100 214,108 C232,116 228,140 210,140 C198,140 198,126 208,124';
+    const pad = (x, a) => `<g transform="translate(${x} 150) rotate(${a})">` + P('M-11,0 L-11,-44 C-11,-56 11,-56 11,-44 L11,0 Z', C.fur, 5) +
+      `<ellipse cx="0" cy="-48" rx="9" ry="7" fill="${C.earIn}"/><circle cx="-6" cy="-58" r="3" fill="${C.earIn}"/><circle cx="0" cy="-61" r="3" fill="${C.earIn}"/><circle cx="6" cy="-58" r="3" fill="${C.earIn}"/></g>`;
+    return pad(144, -18 + 4 * sin(t, 3)) + pad(216, 18 - 4 * sin(t, 3)) +
+      P('M118,196 C116,140 244,140 242,196 Z', C.fur) +
+      `<g transform="rotate(${w} 180 150)">${L(tl, 34, C.line)}${L(tl, 24, C.fur)}${L('M188,140 C182,120 196,110 210,114', 7, C.cream)}</g>` +
+      P('M84,186 L58,160 L118,166 L130,186 Z', '#e8b47a', 4.5) + P(mirror('M84,186 L58,160 L118,166 L130,186 Z'), '#e8b47a', 4.5) +
+      P('M84,186 L276,186 L268,280 L92,280 Z', '#d9a066', 5) + `<rect x="160" y="186" width="40" height="94" fill="#f0d29a" opacity=".8"/>` +
+      small('(안 보임)', 284, 70, 24) + text('완벽하게 숨었다', '#b07a40', 44);
+  },
+  '15_dance': t => { // 오예
+    const s = sin(t, 2);
+    let notes = '';
+    for (let i = 0; i < 2; i++) { const u = (t + i / 2) % 1; notes += note(i ? 306 : 52, 140 - 70 * u, 1 + .2 * u, i ? '#f08fb5' : '#7a8fe0'); }
+    const up = s > 0;
+    return dog({ rot: 8 * s, eyes: 'happy', mouth: 'grin', blush: 1, wag: 16 * sin(t, 4), head: -6 * s,
+      paws: (up ? arm(132, 222, 104, 200, 100, 160) + mitten(100, 156, 10, 1.05) : mitten(157, 267)) +
+        (!up ? arm(228, 222, 256, 200, 260, 160) + mitten(260, 156, -10, 1.05) : mitten(203, 267)), front: notes }, t) +
+      text('오예~ 신난다!', '#e0559a', 48);
+  },
+  '16_charge': t => { // 충전 중
+    const lvl = Math.floor(t * 5) % 5;
+    let bars = '';
+    for (let i = 0; i < 4; i++) bars += `<rect x="${244 + i * 16}" y="58" width="12" height="26" rx="2" fill="${i < lvl ? '#5ccf6e' : '#e8e8e8'}"/>`;
+    return flatDog({ dog: { eyes: 'content', mouth: 'w', blush: 1, ears: 10, head: -3 } }, t) +
+      `<rect x="238" y="52" width="74" height="38" rx="7" fill="#fff" stroke="${C.line}" stroke-width="4.5"/><rect x="312" y="62" width="7" height="18" rx="2" fill="${C.line}"/>` + bars +
+      small('Zz', 90, 110, 30, '#7a8fe0') + text('충전 중…', '#3fae5a', 54);
+  }
+};
+
+const DEFS2 = DEFS.replace('</defs>', `<clipPath id="sheadclip"><path d="${SHEAD}"/></clipPath><clipPath id="above"><rect x="0" y="0" width="360" height="242"/></clipPath></defs>`);
+function render(id, t) { document.getElementById('s').innerHTML = DEFS2 + STICKERS[id](t); }
+window.STICKER_IDS = Object.keys(STICKERS);
+window.render = render;
+</script></body></html>
