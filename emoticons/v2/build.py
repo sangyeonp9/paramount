@@ -2,7 +2,8 @@
 
 실행: python3 build.py                       (덤덤냥: stickers.html → out/, out_small/)
       python3 build.py jindo.html jindo        (진도리: → jindo/out/, jindo/out_small/)
-      python3 build.py jindo2.html jindo2      (진도리 시즌2: → jindo2/out/, jindo2/out_small/)
+      python3 build.py jindo2.html jindo2      (진도리 시즌2)
+      python3 build.py yeti.html yeti          (뭉티)
 필요: node + playwright(크로미움), Pillow
 """
 import glob
@@ -19,7 +20,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from make_gifs import save_gif  # noqa: E402
 
 FRAMES, DURATION = 16, 80
-STILL = {"05_form": 12, "11_hyunta": 12, "04_T": 12, "13_form": 12, "02_peek": 8, "13_heol": 1, "16_charge": 12}  # 정지 PNG 로 쓸 프레임 (기본 4)
+STILL = {"05_form": 12, "11_hyunta": 12, "04_T": 12, "13_form": 12, "02_peek": 8, "13_heol": 1, "16_charge": 12, "13_snowball": 10, "08_hide": 4, "12_away": 6}  # 정지 PNG 로 쓸 프레임 (기본 4)
 
 
 def main(html="stickers.html", sub=""):

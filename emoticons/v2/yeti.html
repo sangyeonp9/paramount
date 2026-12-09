@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Jua; src: url('fonts/Jua-Regular.ttf'); }
+html, body { margin: 0; background: transparent; }
+svg { display: block; }
+</style></head>
+<body>
+<svg id="s" width="360" height="360" viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="jindo_core.js"></script>
+<script>
+/* 뭉티 — 털북숭이 설인(예티) 오리지널 캐릭터. 레트로 평면 일러스트 느낌, 삐죽삐죽 털 외곽선. */
+const Y = { body: '#fdfdfb', out: '#8e98aa', speck: '#d3d9e3', face: '#f3c6a0', feet: '#8fcbd3', ink: '#3b3a45',
+  mouth: '#b9405a', tongue: '#ff8e9b', snow: '#ffffff', snowSh: '#cfe3f2', cheek: '#ff9fae' };
+const Q = (d, fill = 'none', sw = 3.5, col = Y.out, extra = '') =>
+  `<path d="${d}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+const K = (d, sw = 4.5, col = Y.ink) => L(d, sw, col);
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* 삐죽삐죽 털 외곽선 */
+function fur(cx, cy, rx, ry, n = 34, amp = 12, seed = 1, widen = 0.14) {
+  const r = rng(seed); let d = '';
+  for (let i = 0; i < n * 2; i++) {
+    const a = i / (n * 2) * TAU;
+    const w = 1 + widen * Math.max(0, Math.sin(a));
+    const bx = rx * w * Math.cos(a), by = ry * Math.sin(a);
+    const R = Math.hypot(bx, by);
+    const k = i % 2 === 0 ? (amp * (0.55 + 0.6 * r())) / R : -3 / R;
+    d += (i ? 'L' : 'M') + `${(cx + bx * (1 + k)).toFixed(1)},${(cy + by * (1 + k)).toFixed(1)} `;
+  }
+  return d + 'Z';
+}
+const SPECK = (() => { const r = rng(42), a = []; for (let i = 0; i < 34; i++) { const q = Math.sqrt(r()) * .82, th = r() * TAU; a.push([q * Math.cos(th), q * Math.sin(th), 1.4 + r() * 2]); } return a; })();
+function snowflake(x, y, s = 1, rot = 0) {
+  let d = ''; for (let i = 0; i < 3; i++) { const a = i * 60; d += `<path transform="rotate(${a})" d="M0,-9 L0,9 M-3,-6 L0,-3 L3,-6 M-3,6 L0,3 L3,6"/>`; }
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" fill="none" stroke="#a9cbe6" stroke-width="2.4" stroke-linecap="round">${d}</g>`;
+}
+const flakes = (t, n = 6) => { let s = ''; for (let i = 0; i < n; i++) { const u = (t + i / n) % 1; s += snowflake(30 + (i * 61) % 300 + 8 * sin(u, 2), -10 + 120 * u, .8 + (i % 3) * .2, u * 180); } return s; };
+
+/* ---------------- 뭉티 ---------------- */
+function eyeY(kind, x, y, side, t) {
+  switch (kind) {
+    case 'dot': return `<ellipse cx="${x}" cy="${y}" rx="4.8" ry="6" fill="${Y.ink}"/><circle cx="${x + 1.6}" cy="${y - 2}" r="1.7" fill="#fff"/>`;
+    case 'closed': return K(`M${x - 9},${y} Q${x},${y + 7} ${x + 9},${y}`, 4);
+    case 'happy': return K(`M${x - 9},${y + 3} Q${x},${y - 8} ${x + 9},${y + 3}`, 4.5);
+    case 'line': return K(`M${x - 8},${y + 1} L${x + 8},${y + 1}`, 4.2);
+    case 'wide': return `<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="${Y.ink}" stroke-width="3"/><circle cx="${x}" cy="${y + 1}" r="3.4" fill="${Y.ink}"/>`;
+    case 'sparkle': return `<ellipse cx="${x}" cy="${y}" rx="9" ry="10.5" fill="${Y.ink}"/><circle cx="${x - 3}" cy="${y - 4}" r="${3.4 * (1 + .2 * sin(t, 2, side * .25))}" fill="#fff"/><circle cx="${x + 3.4}" cy="${y + 4}" r="1.6" fill="#fff"/>`;
+    case 'xx': return side < 0 ? K(`M${x - 7},${y - 7} L${x + 6},${y} L${x - 7},${y + 7}`, 4.2) : K(`M${x + 7},${y - 7} L${x - 6},${y} L${x + 7},${y + 7}`, 4.2);
+    case 'wink': return side < 0 ? eyeY('dot', x, y, side, t) : K(`M${x - 8},${y + 2} Q${x},${y - 7} ${x + 8},${y + 2}`, 4.2);
+    case 'teary': return eyeY('sparkle', x, y, side, t) + `<path d="M${x - 8},${y + 7} Q${x},${y + 15 + sin(t, 3)} ${x + 8},${y + 7} Z" fill="#9fd4ff" stroke="${Y.ink}" stroke-width="1.6"/>`;
+  }
+  return '';
+}
+function mouthY(kind, t) {
+  const y = 162;
+  switch (kind) {
+    case 'smile': return K(`M168,${y} Q180,${y + 11} 192,${y}`, 4);
+    case 'grin': return `<path d="M163,${y - 2} Q180,${y + 22} 197,${y - 2} Z" fill="${Y.mouth}" stroke="${Y.ink}" stroke-width="3.4" stroke-linejoin="round"/><ellipse cx="180" cy="${y + 9}" rx="7" ry="3.6" fill="${Y.tongue}"/>`;
+    case 'roar': {
+      let teeth = ''; for (let i = 0; i < 5; i++) teeth += `M${160 + i * 8},${y - 4} L${164 + i * 8},${y + 4} L${168 + i * 8},${y - 4} `;
+      return `<path d="M156,${y - 6} Q180,${y - 10} 204,${y - 6} Q206,${y + 22} 180,${y + 24} Q154,${y + 22} 156,${y - 6} Z" fill="${Y.mouth}" stroke="${Y.ink}" stroke-width="3.4" stroke-linejoin="round"/>` +
+        `<path d="${teeth}" fill="#fff" stroke="${Y.ink}" stroke-width="1.6" stroke-linejoin="round"/>` +
+        `<path d="M166,${y + 20} L170,${y + 12} L174,${y + 20} M186,${y + 20} L190,${y + 12} L194,${y + 20}" fill="#fff" stroke="${Y.ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    }
+    case 'o': return `<ellipse cx="180" cy="${y + 4}" rx="7" ry="9" fill="${Y.mouth}" stroke="${Y.ink}" stroke-width="3"/>`;
+    case 'flat': return K(`M171,${y + 2} L189,${y + 2}`, 4);
+    case 'wavy': return K(`M164,${y + 3} q4,-4 8,0 t8,0 t8,0 t8,0`, 3.6);
+    case 'tongue': return K(`M168,${y} Q180,${y + 10} 192,${y}`, 4) + `<path d="M176,${y + 4} Q176,${y + 18} 182,${y + 18} Q188,${y + 18} 187,${y + 4} Z" fill="${Y.tongue}" stroke="${Y.ink}" stroke-width="2.6"/>`;
+    case 'sad': return K(`M168,${y + 6} Q180,${y - 4} 192,${y + 6}`, 4);
+    case 'none': return '';
+  }
+  return '';
+}
+function armY(x, y, ang, hand = true, len = 1) {
+  return `<g transform="translate(${x} ${y}) rotate(${ang})">` + Q(fur(0, 26 * len, 17, 30 * len, 12, 6, 7 + Math.round(x)), Y.body, 3.2) +
+    (hand ? `<ellipse cx="0" cy="${54 * len}" rx="12" ry="10" fill="${Y.face}" stroke="${Y.out}" stroke-width="3"/>` : '') + '</g>';
+}
+function yeti(o, t) {
+  const g = Object.assign({ x: 0, y: 0, rot: 0, sx: 1, sy: 1, eyes: 'dot', mouth: 'smile', brows: '', blush: .8, amp: 12,
+    arms: 'down', feet: 'down', faceDY: 0, back: false, front: '', behind: '', face: '', tint: '' }, o);
+  const B = fur(180, 160, 92, 106, 36, g.amp, 3);
+  let feet = '';
+  if (g.feet === 'down') feet = [150, 210].map(fx => `<ellipse cx="${fx}" cy="270" rx="26" ry="12" fill="${Y.feet}" stroke="${Y.out}" stroke-width="3"/>` +
+    K(`M${fx - 8},264 L${fx - 8},270 M${fx + 2},263 L${fx + 2},269`, 2.4, '#5e9aa3')).join('');
+  else feet = g.feet;
+  let arms = g.arms === 'down' ? armY(98, 168, 24) + armY(262, 168, -24) : g.arms;
+  let speck = SPECK.map(([u, v, r]) => `<circle cx="${(180 + u * 88).toFixed(1)}" cy="${(170 + v * 98).toFixed(1)}" r="${r.toFixed(1)}" fill="${Y.speck}"/>`).join('');
+  const fy = 136 + g.faceDY;
+  let face = '';
+  if (!g.back) {
+    face = `<g transform="translate(0 ${g.faceDY})">
+      <ellipse cx="180" cy="142" rx="46" ry="36" fill="${Y.face}"/>
+      ${g.tint}
+      <ellipse cx="148" cy="156" rx="9" ry="5" fill="${Y.cheek}" opacity="${g.blush}"/><ellipse cx="212" cy="156" rx="9" ry="5" fill="${Y.cheek}" opacity="${g.blush}"/>
+      ${eyeY(g.eyes, 164, 140, -1, t)}${eyeY(g.eyes, 196, 140, 1, t)}
+      ${g.brows === 'angry' ? K('M152,124 L172,131', 5) + K('M208,124 L188,131', 5) : ''}
+      ${g.brows === 'worried' ? K('M154,130 L172,124', 4.5) + K('M206,130 L188,124', 4.5) : ''}
+      ${g.brows === 'firm' ? K('M154,124 L172,128', 5) + K('M206,124 L188,128', 5) : ''}
+      ${mouthY(g.mouth, t)}
+      ${Q(fur(180, 104, 58, 18, 14, 9, 11, 0), Y.body, 3)}
+      ${g.face}</g>`;
+  } else {
+    face = K('M150,110 Q180,122 210,110', 3, Y.speck) + K('M160,130 Q180,138 200,130', 3, Y.speck);
+  }
+  return `<g transform="translate(180 50) scale(.84) translate(-180 -50)"><g transform="translate(${g.x} ${g.y}) translate(180 272) rotate(${g.rot}) scale(${g.sx} ${g.sy}) translate(-180 -272)">
+    ${g.behind}${feet}
+    ${Q(B, Y.body, 3.6)}
+    <g clip-path="url(#bodyclipY)">${speck}<ellipse cx="180" cy="250" rx="110" ry="40" fill="#eef1f6"/></g>
+    ${face}${arms}${g.front}
+  </g></g>`;
+}
+const DEFSY = `<defs><clipPath id="bodyclipY"><path d="${fur(180, 160, 92, 106, 36, 12, 3)}"/></clipPath></defs>`;
+
+/* ---------------- 스티커 16종 ---------------- */
+const STICKERS = {
+  '01_hi': t => { // 안녕
+    const w = 18 * sin(t, 2);
+    return flakes(t) + yeti({ eyes: 'happy', mouth: 'grin', arms: armY(98, 168, 24) + armY(262, 150, -150 + w) }, t) + text('안녕~!', '#3f8fd6', 56);
+  },
+  '02_angry': t => { // 킹받아
+    const st = sin(t, 4);
+    let steam = ''; for (let i = 0; i < 2; i++) { const u = (t * 2 + i * .5) % 1; steam += puff(i ? 296 : 64, 74 - 30 * u, .6 + .6 * u, '#f1f1f1'); }
+    const feet = `<ellipse cx="150" cy="${270 - Math.max(0, st) * 14}" rx="26" ry="12" fill="${Y.feet}" stroke="${Y.out}" stroke-width="3"/>` +
+      `<ellipse cx="210" cy="${270 - Math.max(0, -st) * 14}" rx="26" ry="12" fill="${Y.feet}" stroke="${Y.out}" stroke-width="3"/>`;
+    return steam + yeti({ x: 2.5 * sin(t, 9), eyes: 'dot', brows: 'angry', mouth: 'roar', feet, amp: 14,
+      tint: `<ellipse cx="180" cy="142" rx="46" ry="36" fill="#ff6a5a" opacity=".22"/>`,
+      arms: armY(98, 168, 40 + 10 * st) + armY(262, 168, -40 + 10 * st) }, t) +
+      `<g transform="translate(250 86) scale(${1 + .15 * abs(sin(t, 2))})">` + [0, 90, 180, 270].map(a => `<path transform="rotate(${a})" d="M4,-12 Q4,-4 12,-4" fill="none" stroke="#ef5350" stroke-width="4.5" stroke-linecap="round"/>`).join('') + '</g>' +
+      text('킹받아!!', '#ef5350', 56);
+  },
+  '03_melt': t => { // 더워서 녹는 중
+    const k = (1 - Math.cos(TAU * t)) / 2;
+    let rays = ''; for (let i = 0; i < 8; i++) { const a = i * 45 + t * 90; rays += `<path transform="translate(306 54) rotate(${a})" d="M0,-30 L0,-40" stroke="#ffb22e" stroke-width="5" stroke-linecap="round"/>`; }
+    return `<circle cx="306" cy="54" r="22" fill="#ffd24a" stroke="#e0a000" stroke-width="3"/>` + rays +
+      `<ellipse cx="180" cy="240" rx="${96 + 30 * k}" ry="${12 + 4 * k}" fill="#bfe3fb" stroke="#8ec3e6" stroke-width="3"/>` +
+      yeti({ sy: 1 - .16 * k, sx: 1 + .08 * k, eyes: 'line', mouth: 'tongue', amp: 10, blush: 1, faceDY: 8 * k,
+        front: drop(98, 120, 1) + drop(262, 104, .9) }, t) + text('더워서 녹는 중…', '#ff8a3d', 46);
+  },
+  '04_snowman': t => { // 눈사람 아님
+    const b = 3 * sin(t, 2);
+    const sm = `<g transform="translate(272 0)">` +
+      `<circle cx="0" cy="232" r="42" fill="#fff" stroke="${Y.out}" stroke-width="3.5"/><circle cx="0" cy="164" r="32" fill="#fff" stroke="${Y.out}" stroke-width="3.5"/>` +
+      `<circle cx="-10" cy="158" r="3.5" fill="${Y.ink}"/><circle cx="10" cy="158" r="3.5" fill="${Y.ink}"/><path d="M0,166 L22,170 L0,172 Z" fill="#ff8a3d"/>` +
+      `<g transform="rotate(${b} 0 132)"><rect x="-22" y="128" width="44" height="8" fill="#3b3a45"/><rect x="-14" y="100" width="28" height="30" fill="#3b3a45"/></g>` +
+      `<circle cx="0" cy="222" r="3.5" fill="${Y.ink}"/><circle cx="0" cy="240" r="3.5" fill="${Y.ink}"/></g>`;
+    return sm + yeti({ x: -60, sx: .86, sy: .86, eyes: 'line', mouth: 'flat', brows: 'worried', blush: .4,
+      arms: armY(98, 168, 24) + armY(262, 160, -70) }, t) + small('?', 300, 74, 40, '#7b6ee0', 10) + text('나 눈사람 아님', '#5b6fb0', 46);
+  },
+  '05_frizz': t => { // 습해서 털 폭발
+    const k = abs(sin(t, 2));
+    return `<g opacity=".9">${puff(84, 52, 1.5, '#dfe6ef')}</g>` + small('습도 90%', 84, 92, 20, '#7a8aa0') +
+      yeti({ amp: 14 + 18 * k, eyes: 'wide', mouth: 'flat', blush: .3, sx: 1 + .05 * k, sy: 1 + .03 * k }, t) + text('습해서 털 폭발', '#7a6f8a', 46);
+  },
+  '06_hug': t => { // 안아줘
+    const w = 10 * sin(t, 2);
+    let hs = ''; for (let i = 0; i < 3; i++) { const u = (t + i / 3) % 1; hs += heart(60 + i * 120, 100 - 60 * u, .8 + .4 * u, '#ff8fab', -10 + i * 10); }
+    return hs + yeti({ eyes: 'happy', mouth: 'grin', blush: 1, rot: 3 * sin(t, 2), arms: armY(98, 160, 110 + w) + armY(262, 160, -110 - w) }, t) +
+      small('(털 푹신 보장)', 286, 256, 20) + text('안아줘~', '#ff5c84', 56);
+  },
+  '07_icecream': t => { // 아이스크림
+    const lick = Math.max(0, sin(t, 2));
+    const cone = `<g transform="translate(${236 - 14 * lick} ${150 - 4 * lick}) rotate(-20)">` +
+      `<path d="M-16,0 L16,0 L0,46 Z" fill="#e8b46a" stroke="${Y.ink}" stroke-width="3" stroke-linejoin="round"/>` + K('M-10,10 L6,30 M2,4 L-6,24 M10,6 L-4,36', 1.8, '#b07a30') +
+      `<circle cx="0" cy="-12" r="16" fill="#b9f0d8" stroke="${Y.ink}" stroke-width="3"/><circle cx="0" cy="-34" r="14" fill="#ffc1d6" stroke="${Y.ink}" stroke-width="3"/><circle cx="4" cy="-48" r="4" fill="#ef5350"/></g>`;
+    return yeti({ eyes: 'closed', mouth: lick > .5 ? 'tongue' : 'smile', blush: 1, arms: armY(98, 168, 24) + armY(262, 170, -150 + 10 * lick, true), front: cone }, t) +
+      small('할짝', 300, 96, 24, '#e07a9a', 10) + text('겨울엔 역시 아이스크림', '#3fae8a', 34);
+  },
+  '08_hide': t => { // 눈 속에 숨음
+    const u = (sin(t, 1) + 1) / 2;
+    const mound = `<path d="M20,290 C30,210 90,190 180,196 C270,190 330,210 340,290 Z" fill="#fff" stroke="${Y.out}" stroke-width="3.5"/>` +
+      `<path d="M60,262 C110,246 250,246 300,262" fill="none" stroke="${Y.snowSh}" stroke-width="10" stroke-linecap="round"/>`;
+    return flakes(t, 5) + `<g clip-path="url(#aboveY)">` + yeti({ y: 110 - 43 * u, eyes: 'dot', mouth: 'none', arms: '', feet: '' }, t) + '</g>' + mound +
+      small('(안 보임)', 286, 160, 22) + text('눈 속에 숨음', '#4f8fc6', 52);
+  },
+  '09_sled': t => { // 썰매
+    const bob = 3 * sin(t, 4);
+    let spray = ''; for (let i = 0; i < 5; i++) { const u = (t * 2 + i / 5) % 1; spray += `<circle cx="${90 - 70 * u}" cy="${236 + 26 * u + i * 3}" r="${5 - 3 * u}" fill="#fff" stroke="${Y.out}" stroke-width="2"/>`; }
+    let lines = ''; for (let i = 0; i < 3; i++) { const u = (t * 3 + i * .3) % 1; lines += L(`M${70 - 60 * u},${120 + i * 36} l-40,8`, 4, '#b8c6d8'); }
+    const sled = `<path d="M96,252 L270,252 Q300,252 300,226" fill="none" stroke="#d84a3a" stroke-width="9" stroke-linecap="round"/>` +
+      `<rect x="100" y="236" width="170" height="14" rx="6" fill="#ef6b4a" stroke="${Y.ink}" stroke-width="3"/>`;
+    return `<g transform="rotate(-10 180 200) translate(0 ${bob})">` + spray + lines +
+      yeti({ sy: .86, sx: .9, y: -10, eyes: 'happy', mouth: 'grin', blush: 1, feet: '', arms: armY(98, 160, 150) + armY(262, 160, -150), front: sled }, t) + '</g>' +
+      text('퇴근길 슝~', '#3f8fd6', 54);
+  },
+  '10_hibernate': t => { // 겨울잠
+    const br = .03 * sin(t);
+    return `<path d="M24,284 L24,170 C24,70 336,70 336,170 L336,284 Z" fill="#8a8f9c" stroke="#5d6270" stroke-width="4"/>` +
+      `<path d="M58,284 L58,180 C58,104 302,104 302,180 L302,284 Z" fill="#3e4350"/>` +
+      `<g transform="translate(176 236) rotate(-90) scale(${.9 + br} ${.9 - br}) translate(-180 -150)">` +
+      yeti({ eyes: 'closed', mouth: 'smile', blush: .9, feet: '', arms: armY(98, 168, 10) + armY(262, 168, -10) }, t) + '</g>' +
+      small('Z', 250, 140, 34, '#a9c4ff') + small('z', 274, 116, 26, '#a9c4ff') + small('z', 292, 96, 20, '#a9c4ff') + text('겨울잠 잘게…', '#6f78b8', 52);
+  },
+  '11_selfie': t => { // 셀카
+    const flash = (t % .5) < .08;
+    const phone = `<g transform="translate(276 92) rotate(12)"><rect x="-18" y="-30" width="36" height="60" rx="7" fill="#4a4f5c" stroke="${Y.ink}" stroke-width="3"/><circle cx="-7" cy="-20" r="4" fill="#9fb3d8"/></g>`;
+    const v = `<g transform="translate(96 108) rotate(-14)">` + K('M-6,0 L-12,-24', 9, Y.out) + K('M-6,0 L-12,-24', 5.5, Y.face) + K('M6,0 L10,-24', 9, Y.out) + K('M6,0 L10,-24', 5.5, Y.face) + '</g>';
+    return (flash ? `<rect x="0" y="0" width="360" height="300" fill="#fff8d6"/>` : '') +
+      yeti({ eyes: 'wink', mouth: 'grin', blush: 1, rot: -3, arms: armY(98, 160, 160) + v + armY(262, 160, -150, false) + phone }, t) +
+      star(60, 60, 10 + 4 * abs(sin(t, 2))) + text('셀카 각', '#e0559a', 56);
+  },
+  '12_away': t => { // 잠수 (뒷모습 멀어짐)
+    const k = t;
+    let prints = ''; for (let i = 0; i < 4; i++) { const yy = 286 - i * 22 * (1 - k * .4); prints += `<ellipse cx="${170 + (i % 2 ? 20 : -6)}" cy="${yy}" rx="${10 - i}" ry="${5 - i * .6}" fill="#cfd8e6"/>`; }
+    const s = 1 - .45 * k, st = sin(t, 4);
+    const feet = `<ellipse cx="150" cy="${270 - Math.max(0, st) * 10}" rx="26" ry="12" fill="${Y.feet}" stroke="${Y.out}" stroke-width="3"/><ellipse cx="210" cy="${270 - Math.max(0, -st) * 10}" rx="26" ry="12" fill="${Y.feet}" stroke="${Y.out}" stroke-width="3"/>`;
+    return prints + yeti({ back: true, sx: s, sy: s, y: -60 * k, feet, rot: 3 * st }, t) + small('(찾지 마)', 290, 70, 22) + text('잠수 탈게…', '#6f7a8c', 52);
+  },
+  '13_snowball': t => { // 눈덩이 던지기
+    const u = t < .35 ? 0 : (t - .35) / .65;
+    const armA = t < .35 ? -150 - 60 * (t / .35) : -210 + 160 * Math.min(1, u * 3);
+    const ball = t < .35 ? '' : `<circle cx="${262 + 40 * u}" cy="${110 + 30 * u}" r="${12 + 40 * u}" fill="#fff" stroke="${Y.out}" stroke-width="${3 + 2 * u}"/>`;
+    return yeti({ eyes: 'dot', brows: 'firm', mouth: 'grin', arms: armY(98, 168, 24) + armY(262, 160, armA) }, t) + ball + text('받아라!!', '#3f8fd6', 56);
+  },
+  '14_shock': t => { // 깜짝
+    const k = Math.exp(-((t * 2) % 1) * 5);
+    return yeti({ y: -20 * k, amp: 12 + 22 * k, eyes: 'wide', mouth: 'roar', brows: 'worried', blush: .2, x: 2 * sin(t, 10),
+      arms: armY(98, 160, 130) + armY(262, 160, -130) }, t) +
+      L('M44,70 L70,92', 6, '#ff8a3d') + L('M76,44 L86,80', 6, '#ff8a3d') + L('M316,70 L290,92', 6, '#ff8a3d') + L('M284,44 L274,80', 6, '#ff8a3d') + text('깜짝이야!!', '#ff6a2b', 54);
+  },
+  '15_cocoa': t => { // 핫초코
+    let steam = ''; for (let i = 0; i < 3; i++) { const u = (t + i / 3) % 1; steam += L(`M${168 + i * 12},${196 - 50 * u} q6,-8 0,-16 t0,-16`, 3.5, `rgba(180,150,130,${1 - u})`); }
+    const mug = `<rect x="150" y="190" width="60" height="54" rx="10" fill="#ef6b4a" stroke="${Y.ink}" stroke-width="3.4"/><path d="M210,202 C232,202 232,232 210,232" fill="none" stroke="${Y.ink}" stroke-width="6"/>` +
+      `<ellipse cx="180" cy="193" rx="27" ry="6" fill="#7a4a2a"/>` + heart(180, 220, .9, '#fff');
+    return yeti({ eyes: 'closed', mouth: 'smile', blush: 1, rot: 2 * sin(t), arms: armY(98, 176, -40, true, .8) + armY(262, 176, 40, true, .8), front: mug + steam }, t) +
+      text('핫초코 한 잔 할래?', '#a0603a', 40);
+  },
+  '16_thanks': t => { // 고마워 꾸벅
+    const k = (1 - Math.cos(TAU * t)) / 2;
+    return yeti({ sy: 1 - .1 * k, faceDY: 26 * k, eyes: k > .3 ? 'closed' : 'happy', mouth: 'smile', blush: 1,
+      arms: armY(98, 176, 30 - 20 * k) + armY(262, 176, -30 + 20 * k) }, t) +
+      star(60, 70, 10 + 4 * k) + star(304, 66, 13 - 4 * k) + small('(꾸벅)', 290, 250, 22) + text('고마워요!', '#3fae5a', 56);
+  }
+};
+function render(id, t) {
+  document.getElementById('s').innerHTML = DEFSY.replace('</defs>', '<clipPath id="aboveY"><rect x="0" y="0" width="360" height="220"/></clipPath></defs>') + STICKERS[id](t);
+}
+window.STICKER_IDS = Object.keys(STICKERS);
+window.render = render;
+</script></body></html>
