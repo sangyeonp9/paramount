@@ -110,9 +110,12 @@ def transform(layer, dx, dy, ang, sx, sy):
 def to_gif_frame(im):
     """RGBA → 투명색(255번)을 가진 팔레트 이미지."""
     alpha = im.getchannel("A")
-    p = im.convert("RGB").quantize(colors=255, method=Image.Quantize.MEDIANCUT)
+    # 투명 부분을 흰색 위에 얹어 색을 뽑는다: 투명을 지원하지 않는 앱이 배경을 채워도 검은 테두리 대신 흰색이 된다.
+    flat = Image.alpha_composite(Image.new("RGBA", im.size, (255, 255, 255, 255)), im).convert("RGB")
+    p = flat.quantize(colors=255, method=Image.Quantize.MEDIANCUT)
     pal = p.getpalette()[:765]
-    p.putpalette(pal + [0] * (768 - len(pal)))
+    pal += [255] * (765 - len(pal))
+    p.putpalette(pal + [255, 255, 255])
     p.paste(255, mask=alpha.point(lambda a: 255 if a < 110 else 0))
     return p
 

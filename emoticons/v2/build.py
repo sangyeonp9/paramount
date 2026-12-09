@@ -24,6 +24,12 @@ FRAMES, DURATION = 16, 80
 STILL = {"05_form": 12, "11_hyunta": 12, "04_T": 12, "13_form": 12, "02_peek": 8, "13_heol": 1, "16_charge": 12, "13_snowball": 10, "08_hide": 4, "12_away": 6, "m12_faint": 12, "m14_peek": 6, "m13_kiss": 8, "m06_lol": 0, "m02_fingerheart": 6, "m08_clap": 4}  # 정지 PNG 로 쓸 프레임 (기본 4)
 
 
+def clean_png(im):
+    """완전히 투명한 픽셀의 숨은 색을 흰색으로: 투명을 무시하는 앱에서도 배경이 검게 나오지 않는다."""
+    white = Image.new("RGBA", im.size, (255, 255, 255, 0))
+    return Image.composite(im, white, im.getchannel("A").point(lambda a: 255 if a else 0))
+
+
 def main(html="stickers.html", sub=""):
     base = os.path.join(HERE, sub)
     tmp = tempfile.mkdtemp(prefix="frames_")
@@ -38,7 +44,7 @@ def main(html="stickers.html", sub=""):
             os.makedirs(f"{root}/png", exist_ok=True)
             frames = [f.resize((px, px), Image.LANCZOS) for f in raw]
             save_gif(frames, f"{root}/gif/{id_}.gif")
-            frames[STILL.get(id_, 4)].save(f"{root}/png/{id_}.png")
+            clean_png(frames[STILL.get(id_, 4)]).save(f"{root}/png/{id_}.png")
             anims[px].append(frames)
         print("built", id_)
 
