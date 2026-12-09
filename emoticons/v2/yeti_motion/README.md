@@ -27,3 +27,7 @@
 ```bash
 python3 build.py yeti_motion.html yeti_motion
 ```
+
+## 개별 파일
+
+`individual/gif/`, `individual/png/`에 `뭉티_01_통통점프.gif`처럼 번호와 이름이 붙은 360px 개별 파일이 있어요. 사진첩에 저장한 뒤 카톡 ＋ → 앨범으로 보내면 돼요 (움직이게 하려면 원본 화질).
