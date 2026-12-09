@@ -1,7 +1,7 @@
 /* 뭉티 — 털북숭이 설인(예티) 오리지널 캐릭터. 레트로 평면 일러스트 느낌, 삐죽삐죽 털 외곽선. */
-const Y = { body: '#fdfdfb', out: '#8e98aa', speck: '#d3d9e3', face: '#f3c6a0', feet: '#8fcbd3', ink: '#3b3a45',
+const Y = { body: '#fdfdfb', out: '#5f5459', speck: '#e4dfe3', face: '#f3c6a0', feet: '#8fcbd3', ink: '#2f2a2e',
   mouth: '#b9405a', tongue: '#ff8e9b', snow: '#ffffff', snowSh: '#cfe3f2', cheek: '#ff9fae' };
-const Q = (d, fill = 'none', sw = 3.5, col = Y.out, extra = '') =>
+const Q = (d, fill = 'none', sw = 4.2, col = Y.out, extra = '') =>
   `<path d="${d}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
 const K = (d, sw = 4.5, col = Y.ink) => L(d, sw, col);
 
@@ -10,14 +10,21 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 
 /* 삐죽삐죽 털 외곽선 */
 function fur(cx, cy, rx, ry, n = 34, amp = 12, seed = 1, widen = 0.14) {
-  const r = rng(seed); let d = '';
-  for (let i = 0; i < n * 2; i++) {
-    const a = i / (n * 2) * TAU;
-    const w = 1 + widen * Math.max(0, Math.sin(a));
-    const bx = rx * w * Math.cos(a), by = ry * Math.sin(a);
-    const R = Math.hypot(bx, by);
-    const k = i % 2 === 0 ? (amp * (0.55 + 0.6 * r())) / R : -3 / R;
-    d += (i ? 'L' : 'M') + `${(cx + bx * (1 + k)).toFixed(1)},${(cy + by * (1 + k)).toFixed(1)} `;
+  // 몽글몽글한 털뭉치: 크기가 제각각인 둥근 결을 이어 붙여 손으로 그린 듯한 외곽선을 만든다.
+  const r = rng(seed), m = Math.max(7, Math.round(n * 0.5));
+  const at = a => { const w = 1 + widen * Math.max(0, Math.sin(a)); return [rx * w * Math.cos(a), ry * Math.sin(a)]; };
+  const angs = []; for (let i = 0; i < m; i++) angs.push((i + (r() - .5) * .45) / m * TAU);
+  const P0 = angs.map(a => { const [x, y] = at(a); return [cx + x, cy + y]; });
+  let d = `M${P0[0][0].toFixed(1)},${P0[0][1].toFixed(1)} `;
+  for (let i = 0; i < m; i++) {
+    const a0 = angs[i], a1 = i + 1 < m ? angs[i + 1] : angs[0] + TAU, am = (a0 + a1) / 2 + (r() - .5) * .12;
+    const [bx, by] = at(am), R = Math.hypot(bx, by), k = 1 + (amp * 1.7 * (0.55 + 0.75 * r())) / R;
+    const q = P0[(i + 1) % m], f = v => v.toFixed(1);
+    if (r() < .38 && m >= 12) { // 가끔 끝이 살짝 뾰족하게 삐친 털
+      const tk = 1 + (k - 1) * 1.05, tx = cx + bx * tk, ty = cy + by * tk, p = P0[i];
+      const c1 = [(p[0] + tx) / 2 + bx * .06, (p[1] + ty) / 2 + by * .06], c2 = [(q[0] + tx) / 2 + bx * .06, (q[1] + ty) / 2 + by * .06];
+      d += `Q${f(c1[0])},${f(c1[1])} ${f(tx)},${f(ty)} Q${f(c2[0])},${f(c2[1])} ${f(q[0])},${f(q[1])} `;
+    } else d += `Q${f(cx + bx * k)},${f(cy + by * k)} ${f(q[0])},${f(q[1])} `;
   }
   return d + 'Z';
 }
@@ -94,7 +101,7 @@ function yeti(o, t) {
       ${g.brows === 'worried' ? K('M154,130 L172,124', 4.5) + K('M206,130 L188,124', 4.5) : ''}
       ${g.brows === 'firm' ? K('M154,124 L172,128', 5) + K('M206,124 L188,128', 5) : ''}
       ${mouthY(g.mouth, t)}
-      ${Q(fur(180, 104, 58, 18, 14, 9, 11, 0), Y.body, 3)}
+      ${Q('M130,121 Q136,98 180,95 Q224,98 230,121 Q220,111 211,124 Q203,108 192,121 Q182,106 172,121 Q160,108 150,124 Q142,111 130,121 Z', Y.body, 3.4)}
       ${g.face}</g>`;
   } else {
     face = K('M150,110 Q180,122 210,110', 3, Y.speck) + K('M160,130 Q180,138 200,130', 3, Y.speck);
@@ -102,7 +109,7 @@ function yeti(o, t) {
   return `<g transform="translate(180 50) scale(.84) translate(-180 -50)"><g transform="translate(${g.x} ${g.y}) translate(180 272) rotate(${g.rot}) scale(${g.sx} ${g.sy}) translate(-180 -272)">
     ${g.behind}${feet}
     ${Q(B, Y.body, 3.6)}
-    <g clip-path="url(#bodyclipY)">${speck}<ellipse cx="180" cy="250" rx="110" ry="40" fill="#eef1f6"/></g>
+    <g clip-path="url(#bodyclipY)"><ellipse cx="206" cy="196" rx="104" ry="118" fill="#ece6ec"/><ellipse cx="184" cy="180" rx="100" ry="112" fill="${Y.body}"/></g>
     ${face}${arms}${g.front}
   </g></g>`;
 }

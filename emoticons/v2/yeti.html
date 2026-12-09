@@ -132,7 +132,13 @@ const STICKERS = {
   }
 };
 function render(id, t) {
-  document.getElementById('s').innerHTML = DEFSY.replace('</defs>', '<clipPath id="aboveY"><rect x="0" y="0" width="360" height="220"/></clipPath></defs>') + STICKERS[id](t);
+  const seed = 1 + Math.floor(t * 8); // 손그림 라인 보일
+  const hand = `<filter id="hand" filterUnits="userSpaceOnUse" x="-20" y="-20" width="400" height="400">
+    <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="${seed}" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="1" seed="${seed + 20}" result="g"/>
+    <feDisplacementMap in="d" in2="g" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  document.getElementById('s').innerHTML = DEFSY.replace('</defs>', '<clipPath id="aboveY"><rect x="0" y="0" width="360" height="220"/></clipPath>' + hand + '</defs>') + '<g filter="url(#hand)">' + STICKERS[id](t) + '</g>';
 }
 window.STICKER_IDS = Object.keys(STICKERS);
 window.render = render;
