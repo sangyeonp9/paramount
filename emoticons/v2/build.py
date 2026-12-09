@@ -4,6 +4,7 @@
       python3 build.py jindo.html jindo        (진도리: → jindo/out/, jindo/out_small/)
       python3 build.py jindo2.html jindo2      (진도리 시즌2)
       python3 build.py yeti.html yeti          (뭉티)
+      python3 build.py yeti_motion.html yeti_motion  (뭉티 무대사 모션팩)
 필요: node + playwright(크로미움), Pillow
 """
 import glob
@@ -20,7 +21,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from make_gifs import save_gif  # noqa: E402
 
 FRAMES, DURATION = 16, 80
-STILL = {"05_form": 12, "11_hyunta": 12, "04_T": 12, "13_form": 12, "02_peek": 8, "13_heol": 1, "16_charge": 12, "13_snowball": 10, "08_hide": 4, "12_away": 6}  # 정지 PNG 로 쓸 프레임 (기본 4)
+STILL = {"05_form": 12, "11_hyunta": 12, "04_T": 12, "13_form": 12, "02_peek": 8, "13_heol": 1, "16_charge": 12, "13_snowball": 10, "08_hide": 4, "12_away": 6, "m12_faint": 12, "m14_peek": 6, "m13_kiss": 8, "m06_lol": 0, "m02_fingerheart": 6, "m08_clap": 4}  # 정지 PNG 로 쓸 프레임 (기본 4)
 
 
 def main(html="stickers.html", sub=""):
