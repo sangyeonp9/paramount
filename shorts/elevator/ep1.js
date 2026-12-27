@@ -1,4 +1,4 @@
-window.NOTEXT=1;
+window.NOTEXT=1;window.HOLD=1; // 멈춘 칸: 창밖도 멈춘다
 // 엘리베이터 편 (볕그늘). 콘티.md의 시각을 그대로 쓴다. 이전 프레임을 기억하지 않는다.
 const CUT=[0,2,3.4,6,7.6,11.6,14,17,19.8,21,23,24.8,26.3,29],DK=LIGHT.dusk,AM=LIGHT.amber,INKB='#3a1f28',GAM='#e2703a';
 const kick=(t,T,a=26)=>T.reduce((s,q)=>t>q?s+a*Math.exp(-(t-q)*6.5)*Math.sin((t-q)*30):s,0);

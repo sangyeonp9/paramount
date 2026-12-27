@@ -53,9 +53,9 @@ function shotA(t,tw){const p=1-ease(t/3.1),d=560*p;img('sky',-160,-280+d*.30);im
   g.fillStyle='rgba(24,62,70,.5)';g.beginPath();g.ellipse(400,1652,190,20,.02,0,TAU);g.fill();full({x:500,y:1650,s:.45,t:tw,f:{ly:-.5,lx:.4,mouth:'soft',open:t>3.7&&t<3.82?0:1},tilt:-.10});g.restore();
   for(let i=0;i<7;i++){const k=(t*.16+hash(i))%1,x=1180-k*1400,y=500+hash(i+4)*1000+90*Math.sin(k*9+i)+d*.8,r=t*2+i;g.save();g.translate(x,y);g.rotate(r);g.scale(1,.45+.5*Math.sin(r*1.7));g.fillStyle=i%2?'#e2703a':'#b9c95a';g.fill(sp([[-15,0],[0,-8],[16,0],[0,8]],true));g.restore()}
   beam(1000,120,1700,.26);beam(1210,200,1900,.2);beam(820,50,1500,.13);const a=inout(t,2.3,4.9);say(['엘리베이터 줄이','끊어지면,'],205,88,a)}
-function shotB(u,tw){img('dusk',-160,-280+u*10);img('duskcloud',-420,120+u*34);img('cityDusk',-220,900+u*130,1.12);flare(980,900,1000,'rgba(255,205,120,.95)',.6);
+function shotB(u,tw){const mv=window.HOLD?0:u;img('dusk',-160,-280+mv*10);img('duskcloud',-420,120+mv*34);img('cityDusk',-220,(window.HOLD?1030:900)+mv*130,1.12);flare(980,900,1000,'rgba(255,205,120,.95)',.6);
   // 건물 뼈대가 지나가며 그늘을 만든다
-  const per=1.5,ph=((u+.35)%per)/per,by=-420+ph*2900;g.fillStyle='#3c3656';g.fillRect(-10,by,1100,120);g.fillStyle='#ffc98a';g.fillRect(-10,by+112,1100,8);g.fillStyle='rgba(255,214,150,.35)';g.fillRect(-10,by+120,1100,16);
+  const per=1.5,ph=((u+.35)%per)/per,by=window.HOLD?-900:-420+ph*2900;g.fillStyle='#3c3656';g.fillRect(-10,by,1100,120);g.fillStyle='#ffc98a';g.fillRect(-10,by+112,1100,8);g.fillStyle='rgba(255,214,150,.35)';g.fillRect(-10,by+120,1100,16);
   g.fillStyle='rgba(120,150,190,.10)';g.fillRect(0,0,W,H);for(const [x,w] of[[180,90],[330,26],[820,140]]){g.fillStyle='rgba(255,244,220,.10)';g.beginPath();g.moveTo(x+520,0);g.lineTo(x+520+w,0);g.lineTo(x+w-380,H);g.lineTo(x-380,H);g.fill()}
   for(const [x,w] of[[-20,74],[1022,80]]){g.fillStyle='#2b2745';g.fillRect(x,0,w,H);g.fillStyle=x<0?'#ffcf94':'#6a5f86';g.fillRect(x<0?x+w-9:x,0,9,H)}
   const sm=u>2.5,sh=clamp(1-Math.abs(by-760)/420);bust({x:470,y:880+3*Math.sin(tw*2),s:2.12*mix(1,1.05,ease(u/4.4)),t:tw,L:'dusk',wind:.10,breath:1,tilt:sm?.03:-.03,f:{open:(u>1.1&&u<1.22)||(u>2.38&&u<2.5)?0:1,lx:mix(.8,.1,ease((u-1.1)*4)),ly:u<1.2?-.6:0,mouth:sm?'smile':'soft',brow:sm?.4:0}});
