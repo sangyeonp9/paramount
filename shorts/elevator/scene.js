@@ -208,7 +208,7 @@ function shaftFrame(t,{y=0,snap=Array(6).fill(99),pose,base=30,roll=0,brk,tense=
   drawRopes({snap,brk,tense,hot,top},tmp,t,y);
   const c=Math.round(y/FH);floors.forEach((f,j)=>{const k=c+j-4;f.position.y=k*FH+.3;const n=((base+k-1)%80+80)%80+1;f.num.material.map=numT(n);f.num.material.needsUpdate=true});rails.forEach(r=>r.position.y=y);
   fl.forEach((l,i)=>l.position.set(0,(c+i-1)*FH+1.2,-.9));key.position.set(2.5,y+5,8);key.target.position.set(0,y,0);
-  if(fast){const n=60,I=new THREE.InstancedMesh(cubeG,dustM,n),o=new THREE.Object3D();for(let i=0;i<n;i++){const x=(hash(i)-.5)*4.4,z=1+hash(i+50)*3.2,yy=((hash(i+90)*12+t*fast*(.8+.5*hash(i)))%12)-6;o.position.set(x,y+yy,z);const s=V?.035:.006;o.scale.set(s,V?.3:.35+.5*hash(i+7),s);o.updateMatrix();I.setMatrixAt(i,o.matrix)}tmp.add(I)}
+  if(fast){const n=60,I=new THREE.InstancedMesh(cubeG,dustM,n),o=new THREE.Object3D();for(let i=0;i<n;i++){const x=(i%2?1:-1)*(1.15+hash(i)*1.1),z=1+hash(i+50)*3.2,yy=((hash(i+90)*12+t*fast*(.8+.5*hash(i)))%12)-6;o.position.set(x,y+yy,z);const s=V?.035:.006;o.scale.set(s,V?.3:.35+.5*hash(i+7),s);o.updateMatrix();I.setMatrixAt(i,o.matrix)}tmp.add(I)}
 }
 window.renderAt=(t)=>{
   let scene=shaft,sat=1,flash=0,zoom=1;carL.intensity=V?2.6:3.4;
