@@ -8,5 +8,9 @@
 - `shortfilm-prompt`: AI 영상 도구에 넣을 프롬프트
 - `shorts-motion`: 제목, 자막, 화면 그래픽, 빛 효과를 영상에 합성
 - `video-shotcraft`: 앱·제품·웹사이트 홍보 영상, 움직이는 그래프와 화면 효과 (Remotion)
+- `claude-animation`: 코드로 그리는 2D 애니메이션의 동작, 효과, 소리, 점검 방법
+- `2d-animation`: 프레임 단위 타이밍과 2D 애니메이션 점검
+
+애니메이션 그림체와 주인공은 `shorts/style/STYLE.md`(볕그늘)를 따른다.
 
 필요 없는 작업에는 억지로 쓰지 않는다. 한 작품의 색, 인물, 문구를 다른 영상에 옮기지 않는다.
