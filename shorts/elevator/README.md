@@ -1,6 +1,8 @@
 # 쇼츠: 엘리베이터 줄이 전부 끊어지면?
 
-33.5초, 1080×1920, 30fps. 같은 대본을 세 모양으로 그린다: `smooth`(3D 미니어처), `voxel`(블록), `anime`(일본 애니메이션풍).
+33.5초, 1080×1920, 30fps. 같은 대본을 세 모양으로 그린다: `smooth`(3D 미니어처), `voxel`(블록), `anime`(일본 애니메이션풍 3D).
+
+`anime2d`는 3D 없이 `anime2d.js`로 그린 2D 셀 애니메이션이다. 1945년 장면을 뺀 25.1초, 24fps이고 묶음 파일(bundle.js) 없이 바로 `node render.js anime2d $W`로 만든다.
 
 ```bash
 W=<작업 폴더>; mkdir -p $W; npm --prefix $W i three esbuild

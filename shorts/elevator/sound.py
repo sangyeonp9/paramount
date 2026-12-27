@@ -1,8 +1,11 @@
-# 효과음과 음악을 모두 계산으로 만든다(외부 음원 없음). python3 sound.py <smooth|voxel|anime> <out.wav>
+# 효과음과 음악을 모두 계산으로 만든다(외부 음원 없음). python3 sound.py <smooth|voxel|anime|anime2d> <out.wav>
 import sys,wave,numpy as np
-st,out=sys.argv[1:3];V=st=='voxel';A=st=='anime';SR=48000;D=33.5;N=int(SR*D);L=np.zeros((N+SR*4,2));rng=np.random.default_rng(7)
+st,out=sys.argv[1:3];V=st=='voxel';F=st=='anime2d';A=st=='anime' or F;SR=48000;D=33.5;N=int(SR*D);L=np.zeros((N+SR*4,2));rng=np.random.default_rng(7)
 tt=lambda d:np.arange(int(d*SR))/SR
 def put(x,t,g=1,pan=0):
+    if F:  # 1945년 장면을 뺀 판: 그 뒤 소리를 8.4초 당긴다
+        if 21.7<=t<28.85 or 20.3<=t<20.7:return
+        if t>=28.85:t-=8.4
     i=int(t*SR);x=x[:len(L)-i];L[i:i+len(x),0]+=x*g*min(1,1-pan);L[i:i+len(x),1]+=x*g*min(1,1+pan)
 def noise(d,lo,hi):
     n=int(d*SR);f=np.fft.rfft(rng.standard_normal(n));q=np.fft.rfftfreq(n,1/SR);f*=1/(1+(q/hi)**6)*(1-1/(1+(q/lo)**4));x=np.fft.irfft(f,n);return x/np.abs(x).max()
@@ -68,4 +71,6 @@ if not V:
 else:
     q=6;L=np.repeat(L[::q],q,0)[:len(L)]*.6+L*.4;L=np.round(L*48)/48
 g=np.ones(len(L));a,b=int(19.75*SR),int(20.3*SR);g[a:b]=.12;w=int(.12*SR);g=np.convolve(g,np.ones(w)/w,'same');L=(L*g[:,None])[:N];L=np.tanh(L*1.25);L*=.89/np.abs(L).max();L[-960:]*=np.linspace(1,0,960)[:,None]
+if F:
+    L=L[:int(25.1*SR)];L[-960:]*=np.linspace(1,0,960)[:,None]
 w=wave.open(out,'wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((L*32767).astype('<i2').tobytes());w.close()
