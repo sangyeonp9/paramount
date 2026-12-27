@@ -8,13 +8,14 @@ const a=process.argv.slice(2),opt=k=>{const i=a.indexOf('--'+k);return i<0?null:
   const spec=JSON.parse(fs.readFileSync(file,'utf8')),base=opt('video'),name=path.basename(file,'.json'),dir=path.dirname(path.resolve(file));
   let size=null;
   if(typeof base==='string'){const p=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate:format=duration','-of','json',base]));
-    const s=p.streams[0];size=[s.width,s.height];spec.fps=s.r_frame_rate;spec.duration=+p.format.duration;
-    if(Math.abs(s.width/s.height-9/16)>.01){console.error(`원본이 9:16이 아닙니다 (${s.width}x${s.height}).`);process.exit(1)}}
+    const s=p.streams[0];size=[s.width,s.height];spec.fps=s.r_frame_rate;spec.duration=+p.format.duration;}
   spec.fps=String(spec.fps||24);const [fn,fd=1]=spec.fps.split('/').map(Number),fps=fn/fd;
+  // 짧은 변을 1080으로 두고 그린 뒤 원본 크기에 맞춘다.
+  const [sw,sh]=size||[spec.width||1080,spec.height||1920],z=1080/Math.min(sw,sh),CW=Math.round(sw*z/2)*2,CH=Math.round(sh*z/2)*2;
   const f=w=>fs.readFileSync(path.join(__dirname,'../assets',w)).toString('base64');
   const open=async()=>{const b=await pw.chromium.launch(),p=await b.newPage();
   await p.setContent(`<style>@font-face{font-family:PT;font-weight:900;src:url(data:font/otf;base64,${f('Pretendard-Black.otf')})}@font-face{font-family:PT;font-weight:600;src:url(data:font/otf;base64,${f('Pretendard-SemiBold.otf')})}</style><canvas width=1080 height=1920></canvas>`);
-  await p.addScriptTag({path:path.join(__dirname,'engine.js')});await p.evaluate(()=>start());return {b,p}};
+  await p.addScriptTag({path:path.join(__dirname,'engine.js')});await p.evaluate(([w,h])=>start(w,h),[CW,CH]);return {b,p}};
   const {b,p}=await open();
   const bad=await p.evaluate(s=>check(s),spec);console.log(bad.length?'확인할 것:\n- '+bad.join('\n- '):'점검: 규격에 어긋난 것 없음');
   if(opt('check')){await b.close();process.exit(bad.length?1:0)}
