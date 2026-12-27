@@ -1,0 +1,12 @@
+{
+  "fps": 24, "duration": 12,
+  "items": [
+    {"type":"title","at":0,"to":4,"lines":["새벽 두 시, 창문에","불빛이 켜졌다"],"episode":"1화"},
+    {"type":"sub","at":0.6,"to":2.2,"lines":["분명히","빈집인데"]},
+    {"type":"breath","at":2,"to":6.5,"x":0.5,"y":0.46,"size":260,"lean":[0.5,-0.3]},
+    {"type":"ui","at":4.2,"to":6.2,"owner":"현관 센서","lines":["움직임 없음"],"tone":"cold"},
+    {"type":"vein","at":6.5,"to":9.5,"x":0.1,"y":0.6,"to_x":0.85,"to_y":0.36},
+    {"type":"grid","at":8.5,"to":12,"from":"top","start":1},
+    {"type":"next","at":10,"to":12,"lines":["다음 화","두 번째 창문"]}
+  ]
+}
