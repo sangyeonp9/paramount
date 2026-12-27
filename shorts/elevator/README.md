@@ -1,6 +1,6 @@
 # 쇼츠: 엘리베이터 줄이 전부 끊어지면?
 
-33.5초, 1080×1920, 30fps. 같은 대본을 두 모양으로 그린다: `smooth`(3D 미니어처), `voxel`(블록).
+33.5초, 1080×1920, 30fps. 같은 대본을 세 모양으로 그린다: `smooth`(3D 미니어처), `voxel`(블록), `anime`(일본 애니메이션풍).
 
 ```bash
 W=<작업 폴더>; mkdir -p $W; npm --prefix $W i three esbuild

@@ -1,6 +1,6 @@
-# 효과음과 음악을 모두 계산으로 만든다(외부 음원 없음). python3 sound.py <smooth|voxel> <out.wav>
+# 효과음과 음악을 모두 계산으로 만든다(외부 음원 없음). python3 sound.py <smooth|voxel|anime> <out.wav>
 import sys,wave,numpy as np
-st,out=sys.argv[1:3];V=st=='voxel';SR=48000;D=33.5;N=int(SR*D);L=np.zeros((N+SR*4,2));rng=np.random.default_rng(7)
+st,out=sys.argv[1:3];V=st=='voxel';A=st=='anime';SR=48000;D=33.5;N=int(SR*D);L=np.zeros((N+SR*4,2));rng=np.random.default_rng(7)
 tt=lambda d:np.arange(int(d*SR))/SR
 def put(x,t,g=1,pan=0):
     i=int(t*SR);x=x[:len(L)-i];L[i:i+len(x),0]+=x*g*min(1,1-pan);L[i:i+len(x),1]+=x*g*min(1,1+pan)
@@ -28,7 +28,24 @@ snap(15.7,.9);boom(15.7,.7);wind(15.9,1.3,.4)
 d=1.95;x=tt(d);k=1-x/d;f=1500*k**.5+260;put(sum(np.sin(2*np.pi*np.cumsum(f*m+18*np.sin(x*190*m))/SR)*a for m,a in((1,.5),(1.51,.3),(2.27,.22)))*(.35+.65*k)*np.minimum(1,x/.02),17.2,.17);put(noise(d,1800,9000)*k**.7,17.2,.4);boom(17.2,.6);boom(19.12,1.1);put(noise(.1,300,3000)*env(.1,.001,.02),19.12,.7)
 put(noise(.7,400,1800)*np.sin(np.pi*tt(.7)/.7)**2,20.95,.1)
 # 음악
-if V:
+def saw(f,d,a=.01,rel=.08):x=tt(d);return sum(np.sin(2*np.pi*f*c*h*x)/h for h in range(1,9) for c in(.997,1.004))*np.minimum(1,x/a)*np.minimum(1,(d-x)/rel)
+def key(t,f,g=.09,d=1.1):x=tt(d);put(sum(np.sin(2*np.pi*f*h*x)*np.exp(-x*(3+1.6*h))/h for h in(1,2,3,4,5))*np.minimum(1,x/.003),t,g,.25)
+def taiko(t,g=.6):x=tt(.7);put(np.sin(2*np.pi*np.cumsum(62+80*np.exp(-x*26))/SR)*np.exp(-x*6),t,g);put(noise(.09,200,2500)*env(.09,.001,.018),t,g*.45)
+def swish(t,g=.35,d=.35):x=tt(d)/d;put(noise(d,700,9000)*np.sin(np.pi*x)**2*x,t,g)
+if A:
+    # 숨가쁜 구간: 한 박 0.4초, 화음 F-G-Em-Am
+    ch=[(174.6,220,261.6),(196,246.9,293.7),(164.8,196,246.9),(220,261.6,329.6)];b=.4
+    for a,e in((7.2,12.2),(13.8,17.15)):
+        for i in range(int((e-a)/(b/2))):
+            c=ch[(i//4)%4];t0=a+i*b/2;put(saw(c[0]/2,b/2-.02),t0,.05);key(t0,c[i%3]*(2 if i%4<2 else 4),.075,.5)
+            if i%4==0:[put(saw(f,b*2-.03,.03,.1),t0,.017,p) for f,p in zip(c,(-.4,0,.4))]
+            if i%4 in(0,3):taiko(t0,.42)
+    for a in(3,5.5,12.62,13.75,16.75,19.35,21.75,30.15):swish(a)
+    for i in range(6):taiko(2.0+i*.125,.2+.06*i)
+    # 살아남은 뒤: 피아노와 현
+    for i,(n,c) in enumerate(zip((523.3,587.3,659.3,784,1046.5),(0,.2,.4,.6,.9))):key(28.95+c,n,.13,2)
+    for t0,c,d in((28.9,ch[0],1.2),(30.1,ch[1],1.2),(31.3,(261.6,329.6,392),1.9)):[put(saw(f,d,.15,.25),t0,.018,p) for f,p in zip(c,(-.4,0,.4))]
+elif V:
     bs=[(7.2,12.2),(13.8,17.1)];ar=[220,261.6,329.6,440,329.6,261.6]
     for a,b in bs:
         for i in range(int((b-a)/.15)):ding(a+i*.15,ar[i%6]*(1 if i//12%2==0 else .891),.045,.22)
